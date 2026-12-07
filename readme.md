@@ -71,6 +71,15 @@ O Learning Portal apresenta uma área principal de aprendizagem contendo:
 
 A interface utiliza **Cards responsivos** para transformar a antiga listagem administrativa em uma experiência mais próxima de um portal de aprendizagem.
 
+### Telas
+
+Capturas do [site publicado](https://douglasabnovato.github.io/learning-portal-fiori-sap/) em 07/12/2026, em 375 px (celular) e 1280 px (computador). Os dados das trilhas são os de demonstração do próprio app (`webapp/model`).
+
+| | Celular (375 px) | Computador (1280 px) |
+|---|---|---|
+| **Jornada** | <img src="docs/imagens/inicio-celular.jpg" width="180" alt="Início no celular: o título My learning journey, a mensagem de boas-vindas, o resumo da jornada (11 trilhas, 5 em andamento, 2 concluídas, 36% e 121 de 338 horas), a busca e o card da trilha SAPUI5 e Fiori Foundation"> | <img src="docs/imagens/inicio-computador.jpg" width="480" alt="Início no computador: o resumo da jornada, a busca, os filtros por status, a ordenação, Favorites only e os 3 primeiros cards de trilha com progresso, módulos e horas"> |
+| **Detalhe da trilha** | <img src="docs/imagens/trilha-celular.jpg" width="180" alt="Detalhe da trilha SAPUI5 e Fiori Foundation no celular: 45 horas, 6 de 8 módulos, status Em Andamento e o progresso de 75%"> | <img src="docs/imagens/trilha-computador.jpg" width="480" alt="Detalhe da trilha no computador: título, total e módulos concluídos, 45 horas, Em Andamento, a visão geral, a barra de 75% e os botões Complete module e Undo"> |
+
 ---
 
 ## ✨ Funcionalidades Atuais
