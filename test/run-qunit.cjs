@@ -113,10 +113,10 @@ async function main() {
     })));
     const esperado = (n) => JOULE.Modulos.map((m, i) => ({ titulo: `${i + 1}. ${m.Titulo}`, situacao: i < n ? "Concluído" : (i === n ? "Próximo" : "A fazer") }));
     const listaIgual = async (p, n) => JSON.stringify(await modulosNaTela(p)) === JSON.stringify(esperado(n));
-    /* Nenhuma região viva dentro da lista: a troca de situação seria lida solta, além do anúncio (R19 de QA) */
-    checks.push(["lista de módulos sem aria-live", await app.locator('[id$="--modulesList"] [aria-live]').count() === 0]);
     checks.push([`detalhe lista os ${JOULE.Modulos.length} módulos, ${JOULE.Concluidos} concluído e o próximo marcado`, await ate(() => listaIgual(app, JOULE.Concluidos))]);
     if (!(await listaIgual(app, JOULE.Concluidos))) console.log(`  módulos na tela: ${JSON.stringify(await modulosNaTela(app))}`);
+    /* Nenhuma região viva dentro da lista, já com os itens na tela: a troca de situação seria lida solta, além do anúncio (R19 de QA) */
+    checks.push(["lista de módulos sem aria-live", (await app.locator('[id$="--modulesList"] li.sapMLIB').count()) === JOULE.Modulos.length && (await app.locator('[id$="--modulesList"] [aria-live]').count()) === 0]);
     /* O InvisibleMessage do UI5 limpa o texto logo depois: um observador guarda cada anúncio */
     await app.evaluate(() => {
       window.__anuncios = [];
