@@ -4,8 +4,9 @@ sap.ui.define([
     "sap/ui/core/UIComponent",
     "sap/ui/core/routing/History",
     "../model/formatter",
-    "../model/progress"
-], function (Controller, UIComponent, History, formatter, progress) {
+    "../model/progress",
+    "../model/modulos"
+], function (Controller, UIComponent, History, formatter, progress, modulos) {
     "use strict";
 
     return Controller.extend("com.douglas.learningportal.controller.Detail", {
@@ -49,12 +50,13 @@ sap.ui.define([
             this._changeProgress(-1);
         },
 
-        /* Atualiza o modelo e guarda o novo valor no navegador */
+        /* Atualiza o modelo, remarca a lista de módulos e guarda o novo valor no navegador */
         _changeProgress: function (iDelta) {
             var oContext = this.getView().getBindingContext();
             var oTrilha = oContext.getObject();
             var iConcluidos = progress.clamp(oTrilha.Concluidos + iDelta, oTrilha.ModulosCount);
             oContext.getModel().setProperty("Concluidos", iConcluidos, oContext);
+            oContext.getModel().setProperty("Modulos", modulos.marcar(oTrilha.Modulos, iConcluidos), oContext);
             progress.save(oTrilha.Id, iConcluidos);
         },
 

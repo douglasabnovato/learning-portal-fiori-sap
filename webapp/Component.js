@@ -2,8 +2,9 @@
 sap.ui.define([
     "sap/ui/core/UIComponent",
     "./model/progress",
-    "./model/favoritos"
-], function (UIComponent, progress, favoritos) {
+    "./model/favoritos",
+    "./model/modulos"
+], function (UIComponent, progress, favoritos, modulos) {
     "use strict";
 
     return UIComponent.extend("com.douglas.learningportal.Component", {
@@ -24,7 +25,8 @@ sap.ui.define([
                     oModel.setProperty("/LoadError", true);
                     return;
                 }
-                oModel.setProperty("/Trilhas", favoritos.apply(progress.restore(aTrilhas, progress.load()), favoritos.load()));
+                /* Os módulos são marcados depois do progresso salvo, para a lista do detalhe seguir os concluídos (#20) */
+                oModel.setProperty("/Trilhas", modulos.aplicar(favoritos.apply(progress.restore(aTrilhas, progress.load()), favoritos.load())));
             };
             oModel.dataLoaded().then(fnLoaded, fnLoaded);
             this.getRouter().initialize();

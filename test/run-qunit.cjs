@@ -104,10 +104,22 @@ async function main() {
     const tituloDetalhe = app.locator('[id$="--detailPage"]').getByText("AI Assistant - Joule & GenAI").first();
     await tituloDetalhe.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
     checks.push(["detalhe pelo Id", await tituloDetalhe.isVisible()]);
+    /* Módulos da trilha (#20): a lista do detalhe tem os nomes do JSON e a situação em texto, em ordem */
+    const JOULE = TRILHAS.find((t) => t.Id === "4");
+    const modulosNaTela = (p) => p.locator('[id$="--modulesList"] li.sapMLIB').evaluateAll((lis) => lis.map((li) => ({
+      titulo: li.querySelector(".sapMSLITitleOnly, .sapMSLITitle")?.textContent.trim(),
+      situacao: li.querySelector(".sapMSLIInfo")?.textContent.trim()
+    })));
+    const esperado = (n) => JOULE.Modulos.map((m, i) => ({ titulo: `${i + 1}. ${m.Titulo}`, situacao: i < n ? "Concluído" : (i === n ? "Próximo" : "A fazer") }));
+    const listaIgual = async (p, n) => JSON.stringify(await modulosNaTela(p)) === JSON.stringify(esperado(n));
+    checks.push([`detalhe lista os ${JOULE.Modulos.length} módulos, ${JOULE.Concluidos} concluído e o próximo marcado`, await ate(() => listaIgual(app, JOULE.Concluidos))]);
+    if (!(await listaIgual(app, JOULE.Concluidos))) console.log(`  módulos na tela: ${JSON.stringify(await modulosNaTela(app))}`);
     await app.locator("button", { hasText: "Concluir módulo" }).click();
+    checks.push(["concluir módulo marca o próximo da lista na hora", await ate(() => listaIgual(app, JOULE.Concluidos + 1))]);
     await app.reload();
     await app.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     checks.push(["progresso restaurado ao recarregar", await ate(async () => (await app.locator(".sapMPI:visible").first().innerText()).includes("50%"))]);
+    checks.push(["módulos marcados de novo ao recarregar", await ate(() => listaIgual(app, JOULE.Concluidos + 1))]);
     /* De volta à lista, o resumo inclui o módulo concluído */
     const depois = TRILHAS.map((t) => (t.Id === "4" ? { ...t, Concluidos: t.Concluidos + 1 } : t));
     await app.goto(`${BASE}/index.html#/`);

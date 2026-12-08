@@ -35,6 +35,20 @@
                         </VBox>
                     </content>
                 </Panel>
+                <!-- Módulos da trilha em ordem (#20): a situação vem em texto, não só na cor ou no ícone -->
+                <!-- O headerText da List gera role="heading" sem aria-level (axe); o Title dá o nível H2 -->
+                <List id="modulesList" items="{Modulos}" ariaLabelledBy="modulesTitle" class="sapUiResponsiveMargin" width="auto">
+                    <headerToolbar>
+                        <Toolbar>
+                            <Title id="modulesTitle" text="{i18n>modulesTitle}" level="H2" />
+                        </Toolbar>
+                    </headerToolbar>
+                    <StandardListItem
+                        title="{Numero}. {Titulo}"
+                        icon="{= ${Situacao} === 'concluido' ? 'sap-icon://complete' : (${Situacao} === 'proximo' ? 'sap-icon://navigation-right-arrow' : 'sap-icon://circle-task') }"
+                        info="{= ${Situacao} === 'concluido' ? ${i18n>moduleDone} : (${Situacao} === 'proximo' ? ${i18n>moduleNext} : ${i18n>modulePending}) }"
+                        infoState="{= ${Situacao} === 'concluido' ? 'Success' : (${Situacao} === 'proximo' ? 'Information' : 'None') }" />
+                </List>
             </VBox>
         </content>
     </Page>
