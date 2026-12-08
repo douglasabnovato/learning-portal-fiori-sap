@@ -18,15 +18,15 @@
         })();
     </script>
     <!-- Faixa de abertura (#39): no celular o UI5 levava segundos para pintar o título. Estes estilos pequenos vêm no próprio HTML,
-         para a faixa aparecer antes do sap-ui-custom.js; as medidas seguem a página da lista (barra de 40 px, título de 32 px) -->
+         para a faixa aparecer antes do sap-ui-custom.js; as medidas seguem a página da lista do UI5 (barra de 40 px com o texto a 4 px da borda,
+         conteúdo colado na borda, como o UI5 pinta hoje), para o texto não pular na troca (R19 UX/UI) -->
     <style>
         body { margin: 0; background: #f5f6f7; }
         .lpAbertura { font-family: "72", "72full", Arial, Helvetica, sans-serif; color: #131e29; }
-        .lpAbertura__barra { height: 2.5rem; padding: 0 1rem; background: #fff; display: flex; align-items: center; font-size: 1rem; font-weight: bold; }
-        .lpAbertura__texto { padding: 1rem; }
-        .lpAbertura h1 { margin: 0 0 1rem; font-size: 2rem; font-weight: bold; line-height: 1.15; }
-        .lpAbertura p { margin: 0; font-size: 0.875rem; line-height: 1.4; }
-        .lpAbertura .lpAbertura__aviso { margin-top: 2rem; padding: 0.4375rem 1rem; background: #e1f4ff; border: 1px solid #7bcfff; border-radius: 0.5rem; }
+        .lpAbertura__barra { height: 2.5rem; padding: 0 0.25rem; background: #fff; display: flex; align-items: center; font-size: 1rem; font-weight: bold; }
+        .lpAbertura h1 { margin: 0 0 1.3rem; font-size: 2rem; font-weight: bold; line-height: 1.15; }
+        .lpAbertura p { margin: 0; font-size: 0.875rem; line-height: normal; }
+        .lpAbertura .lpAbertura__aviso { margin-top: calc(2rem + 1px); padding: 0.4375rem 1rem 0.4375rem 2.5rem; background: #e1f4ff; border: 1px solid #7bcfff; border-radius: 0.5rem; }
     </style>
 </head>
 <body class="sapUiBody" id="content">
@@ -39,6 +39,13 @@
             <p class="lpAbertura__aviso">Bem-vindo ao Learning Portal! Aqui você acompanha suas trilhas de formação em SAPUI5, Fiori, ABAP Cloud, BTP e Inteligência Artificial.</p>
         </div>
     </div>
+    <script>
+        /* Link direto para uma trilha: a faixa fica só com a barra, sem o título e as boas-vindas da lista,
+           que a pessoa veria e o leitor de tela anunciaria por alguns segundos numa página que não é a lista (R19 UX/UI) */
+        if (window.location.hash.indexOf("#/trilha/") === 0) {
+            document.querySelector(".lpAbertura__texto").remove();
+        }
+    </script>
     <div data-sap-ui-component data-name="com.douglas.learningportal" data-id="container" data-settings='{"id" : "learningportal"}'></div>
     <!-- Bootstrap local (UI5 Tooling em desenvolvimento; incluído no build self-contained). Antes dependia do CDN ui5.sap.com.
          Fica no fim do body (#39): no head ele travava a página até baixar e rodar, e a faixa de abertura só aparecia depois -->

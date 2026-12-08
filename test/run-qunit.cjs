@@ -236,6 +236,39 @@ async function main() {
     checks.push(["bootstrap do UI5 depois da faixa, no fim do body", await ab.evaluate(() => document.querySelector("#lpAbertura ~ script#sap-ui-bootstrap") !== null && document.querySelector("head script#sap-ui-bootstrap") === null)]);
     checks.push(["axe sem violações na faixa de abertura", semViolacoes("faixa de abertura", await axe(ab))]);
     await ab.close();
+    /* Link direto para uma trilha, sem o UI5: a faixa fica só com a barra (R19 UX/UI) */
+    const abDet = await a11y.newPage();
+    await abDet.route(/sap-ui-(core|custom)\.js$/, (r) => r.abort());
+    await abDet.goto(`${BASE}/index.html#/trilha/4`);
+    checks.push(["sem o UI5, link direto de trilha mostra só a barra", await abDet.locator("#lpAbertura").getByText("Learning Portal Fiori SAP").isVisible() && (await abDet.locator("h1").count()) === 0 && (await abDet.getByText(i18n.welcomeMessage).count()) === 0]);
+    await abDet.close();
+    /* O texto não pula na troca: título e mensagem de boas-vindas da faixa no mesmo lugar dos do UI5, a 412 e a 1280 px (R19 UX/UI) */
+    const posicoes = (p) => p.evaluate(() => {
+      const caixa = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); const r = rg.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; };
+      document.querySelectorAll("*").forEach((e) => { if (e.scrollTop) e.scrollTop = 0; });
+      const aviso = document.querySelector(".lpAbertura__aviso") || document.querySelector(".sapMMsgStrip .sapMText, .sapMMsgStripMessage");
+      return { h1: caixa(document.querySelector("h1")), aviso: caixa(aviso) };
+    });
+    const alinhada = async (largura) => {
+      const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: largura, height: 800 } });
+      ctx.setDefaultNavigationTimeout(60000);
+      const sem = await ctx.newPage();
+      await sem.route(/sap-ui-(core|custom)\.js$/, (r) => r.abort());
+      await sem.goto(`${BASE}/index.html`);
+      const faixaPos = await posicoes(sem);
+      const com = await ctx.newPage();
+      await com.goto(`${BASE}/index.html`);
+      await com.waitForSelector(".sapFCard", { timeout: 60000 });
+      await semAnimacao(com);
+      const ui5Pos = await posicoes(com);
+      await ctx.close();
+      const perto = (a, b) => Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
+      const ok = perto(faixaPos.h1, ui5Pos.h1) && perto(faixaPos.aviso, ui5Pos.aviso);
+      if (!ok) console.log(`  faixa e UI5 a ${largura} px: faixa ${JSON.stringify(faixaPos)}, UI5 ${JSON.stringify(ui5Pos)}`);
+      return ok;
+    };
+    checks.push(["faixa alinhada ao UI5 a 412 px (título e boas-vindas)", await alinhada(412)]);
+    checks.push(["faixa alinhada ao UI5 a 1280 px (título e boas-vindas)", await alinhada(1280)]);
     /* Estado vazio só quando vazio (#39): com as trilhas atrasadas, a lista não mostra "Nenhuma trilha encontrada"
        nem baixa a ilustração enquanto espera; a ilustração vem quando a busca fica mesmo vazia */
     const lento = await a11y.newPage();
