@@ -51,7 +51,8 @@ sap.ui.define([], function () {
             }
             var oVistos = {};
             aModulos.forEach(function (oModulo) {
-                var sChave = String(oModulo.Titulo || "").trim().toLocaleLowerCase("pt-BR");
+                /* A chave ignora espaços, maiúsculas e acentos: "Módulo" e "modulo" contam como repetidos */
+                var sChave = String(oModulo.Titulo || "").trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[̀-ͯ]/g, "");
                 if (!sChave) {
                     aErros.push("trilha " + oTrilha.Id + ": módulo sem título");
                 } else if (oVistos[sChave]) {

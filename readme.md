@@ -433,7 +433,7 @@ O CI (`.github/workflows/ci.yml`) testa e gera o `dist/`. O workflow `deploy.yml
 
 ### Dados
 
-Edite `webapp/model/trilhas.json`. Informe só `ModulosCount` e `Concluidos`: o percentual e o status são derivados, não gravados.
+Edite `webapp/model/trilhas.json`. Informe `ModulosCount`, `Concluidos` e `Modulos`, a lista em ordem com o `Titulo` de cada módulo. A lista precisa ter o tamanho do `ModulosCount`, sem nomes repetidos; o `modulos.qunit.js` confere. O percentual, o status e a situação de cada módulo são derivados, não gravados.
 
 ---
 

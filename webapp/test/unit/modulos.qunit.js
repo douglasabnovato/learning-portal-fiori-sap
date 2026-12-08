@@ -29,20 +29,22 @@ sap.ui.define(["com/douglas/learningportal/model/modulos"], function (modulos) {
         assert.strictEqual(modulos.anuncio(aLista, 0, 0, -1, fnTexto), "moduleAnnounceNone");
     });
 
-    QUnit.test("aponta módulo repetido, contagem divergente, lista ausente e concluídos fora da lista", function (assert) {
+    QUnit.test("aponta módulo repetido (também sem acento), contagem divergente, lista ausente e concluídos fora da lista", function (assert) {
         var aErros = modulos.problemas([
             { Id: "1", ModulosCount: 2, Concluidos: 0, Modulos: [{ Titulo: "Rotas" }, { Titulo: " rotas " }] },
             { Id: "2", ModulosCount: 3, Concluidos: 0, Modulos: [{ Titulo: "X" }, { Titulo: "Y" }] },
             { Id: "3", ModulosCount: 1, Concluidos: 0 },
             { Id: "4", ModulosCount: 1, Concluidos: 2, Modulos: [{ Titulo: "Z" }] },
-            { Id: "5", ModulosCount: 1, Concluidos: 0, Modulos: [{ Titulo: "" }] }
+            { Id: "5", ModulosCount: 1, Concluidos: 0, Modulos: [{ Titulo: "" }] },
+            { Id: "6", ModulosCount: 2, Concluidos: 0, Modulos: [{ Titulo: "Módulo" }, { Titulo: "modulo" }] }
         ]);
         assert.deepEqual(aErros, [
             "trilha 1: módulo repetido \" rotas \"",
             "trilha 2: ModulosCount 3, lista com 2",
             "trilha 3: sem lista de módulos",
             "trilha 4: 2 concluídos de 1 módulos",
-            "trilha 5: módulo sem título"
+            "trilha 5: módulo sem título",
+            "trilha 6: módulo repetido \"modulo\""
         ]);
     });
 
