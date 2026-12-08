@@ -236,6 +236,23 @@ async function main() {
     checks.push(["bootstrap do UI5 depois da faixa, no fim do body", await ab.evaluate(() => document.querySelector("#lpAbertura ~ script#sap-ui-bootstrap") !== null && document.querySelector("head script#sap-ui-bootstrap") === null)]);
     checks.push(["axe sem violações na faixa de abertura", semViolacoes("faixa de abertura", await axe(ab))]);
     await ab.close();
+    /* Estado vazio só quando vazio (#39): com as trilhas atrasadas, a lista não mostra "Nenhuma trilha encontrada"
+       nem baixa a ilustração enquanto espera; a ilustração vem quando a busca fica mesmo vazia */
+    const lento = await a11y.newPage();
+    const ilustracoes = [];
+    lento.on("request", (r) => { if (r.url().includes("sapIllus-")) ilustracoes.push(r.url()); });
+    await lento.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
+    await lento.goto(`${BASE}/index.html`);
+    await lento.locator('[id$="--searchField"]').waitFor({ timeout: 60000 });
+    const vazioNaEspera = await lento.getByText("Nenhuma trilha encontrada.").first().isVisible();
+    await lento.waitForSelector(".sapFCard", { timeout: 60000 });
+    await semAnimacao(lento);
+    const naCarga = ilustracoes.length;
+    if (vazioNaEspera || naCarga) console.log(`  estado vazio na carga: aviso ${vazioNaEspera}, ilustrações ${ilustracoes.join(" ")}`);
+    checks.push(["trilhas atrasadas: sem estado vazio nem ilustração na carga", !vazioNaEspera && naCarga === 0]);
+    await lento.locator("input[type=search]").fill("trilha-que-nao-existe");
+    checks.push(["ilustração do estado vazio carrega quando ele aparece", await ate(async () => await lento.getByText("Nenhuma trilha encontrada.").first().isVisible() && ilustracoes.some((u) => u.includes("NoSearchResults")))]);
+    await lento.close();
     /* Com o UI5, a faixa sai na primeira página pintada, qualquer que seja a entrada: lista, detalhe, trilha inexistente e rota desconhecida.
        Fica o h1 do UI5 (a página da trilha inexistente não tem h1, como antes da faixa) */
     const semFaixa = async (hash, pronto, h1 = 1) => {

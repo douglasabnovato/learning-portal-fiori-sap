@@ -103,6 +103,11 @@ sap.ui.define([
         /* Atualiza o texto "N trilhas" e o número que liga o estado vazio
            (antes o estado vazio comparava o texto "0 trilhas" com 0 e nunca aparecia) */
         _updateCount: function () {
+            /* A rota da lista chega antes das trilhas: sem elas, a contagem fica como está (-1) e o estado vazio
+               não pisca nem baixa a ilustração na abertura (#39). Depois do carregamento, o dataLoaded chama de novo */
+            if (!this.getOwnerComponent().getModel().getProperty("/Trilhas")) {
+                return;
+            }
             var oBinding = this.byId("trilhasGrid").getBinding("items");
             var iCount = oBinding ? oBinding.getLength() : 0;
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
