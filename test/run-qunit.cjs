@@ -290,10 +290,18 @@ async function main() {
        Fica o h1 do UI5 (a página da trilha inexistente não tem h1, como antes da faixa) */
     const semFaixa = async (hash, pronto, h1 = 1) => {
       const p = await a11y.newPage();
+      /* A faixa só sai quando a página do UI5 já está no DOM: tirada antes, a tela fica em branco até o UI5 pintar (R19 QA) */
+      await p.addInitScript(() => {
+        new MutationObserver((mudancas, obs) => {
+          if (document.getElementById("lpAbertura") || !mudancas.some((m) => [...m.removedNodes].some((n) => n.id === "lpAbertura"))) return;
+          window.__faixaSaiuComUI5 = document.querySelector(".sapMPage") !== null;
+          obs.disconnect();
+        }).observe(document, { childList: true, subtree: true });
+      });
       await p.goto(`${BASE}/index.html${hash}`);
       await pronto(p);
-      const ok = await ate(async () => (await p.locator("#lpAbertura").count()) === 0 && (await p.locator("h1").count()) === h1);
-      if (!ok) console.log(`  faixa de abertura em "${hash}": ${await p.locator("#lpAbertura").count()} faixa, ${await p.locator("h1").count()} h1`);
+      const ok = await ate(async () => (await p.locator("#lpAbertura").count()) === 0 && (await p.locator("h1").count()) === h1) && await p.evaluate(() => window.__faixaSaiuComUI5 === true);
+      if (!ok) console.log(`  faixa de abertura em "${hash}": ${await p.locator("#lpAbertura").count()} faixa, ${await p.locator("h1").count()} h1, saiu com o UI5: ${await p.evaluate(() => window.__faixaSaiuComUI5)}`);
       await p.close();
       return ok;
     };
