@@ -1,0 +1,19 @@
+/* Estilos do app (#20). A lista de módulos quebra a linha dos nomes longos (a 320 px eles saíam com "…").
+   O wrapping="true" do StandardListItem também quebra, mas põe aria-live nos textos de cada item:
+   o leitor de tela ouviria "Concluído" e "Próximo" soltos, além do anúncio do InvisibleMessage (R19 de QA). */
+.lpModulos .sapMSLITitleOnly,
+.lpModulos .sapMSLITitle {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+}
+
+/* O item do UI5 tem altura fixa de uma linha: com o nome em duas, a altura acompanha e o texto não encosta na borda */
+.lpModulos .sapMSLI {
+    height: auto;
+    min-height: 2.75rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    box-sizing: border-box;
+}

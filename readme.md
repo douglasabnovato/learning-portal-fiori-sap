@@ -159,6 +159,16 @@ Não Iniciado → None
 
 ---
 
+### 📋 Módulos da trilha
+
+O detalhe lista os módulos da trilha em ordem, com a situação de cada um em texto: **Concluído**, **Próximo** ou **A fazer**. **Concluir módulo** marca o próximo da lista, e **Desfazer** volta o último.
+
+- Os nomes vêm de `Modulos` no `model/trilhas.json`.
+- O `model/modulos.js` marca a situação a partir dos módulos concluídos.
+- O teste `modulos.qunit.js` confere o JSON real: nenhum módulo repetido, e o `ModulosCount` igual ao tamanho da lista.
+
+---
+
 ### 🎯 Status das Trilhas
 
 O status da formação é apresentado visualmente no Card.
@@ -423,7 +433,7 @@ O CI (`.github/workflows/ci.yml`) testa e gera o `dist/`. O workflow `deploy.yml
 
 ### Dados
 
-Edite `webapp/model/trilhas.json`. Informe só `ModulosCount` e `Concluidos`: o percentual e o status são derivados, não gravados.
+Edite `webapp/model/trilhas.json`. Informe `ModulosCount`, `Concluidos` e `Modulos`, a lista em ordem com o `Titulo` de cada módulo. A lista precisa ter o tamanho do `ModulosCount`, sem nomes repetidos; o `modulos.qunit.js` confere. O percentual, o status e a situação de cada módulo são derivados, não gravados.
 
 ---
 

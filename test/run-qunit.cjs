@@ -104,10 +104,48 @@ async function main() {
     const tituloDetalhe = app.locator('[id$="--detailPage"]').getByText("AI Assistant - Joule & GenAI").first();
     await tituloDetalhe.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
     checks.push(["detalhe pelo Id", await tituloDetalhe.isVisible()]);
+    /* Módulos da trilha (#20): a lista do detalhe tem os nomes do JSON e a situação em texto, em ordem */
+    const JOULE = TRILHAS.find((t) => t.Id === "4");
+    const modulosNaTela = (p) => p.locator('[id$="--modulesList"] li.sapMLIB').evaluateAll((lis) => lis.map((li) => ({
+      /* Vale com e sem o wrapping do UI5: o texto do título sem o da situação, que pode estar dentro dele */
+      titulo: [...(li.querySelector(".sapMSLITitleOnly, .sapMSLITitle")?.childNodes || [])].filter((n) => !n.classList?.contains("sapMSLIInfo")).map((n) => n.textContent).join("").trim(),
+      situacao: li.querySelector(".sapMSLIInfo")?.textContent.trim()
+    })));
+    const esperado = (n) => JOULE.Modulos.map((m, i) => ({ titulo: `${i + 1}. ${m.Titulo}`, situacao: i < n ? "Concluído" : (i === n ? "Próximo" : "A fazer") }));
+    const listaIgual = async (p, n) => JSON.stringify(await modulosNaTela(p)) === JSON.stringify(esperado(n));
+    checks.push([`detalhe lista os ${JOULE.Modulos.length} módulos, ${JOULE.Concluidos} concluído e o próximo marcado`, await ate(() => listaIgual(app, JOULE.Concluidos))]);
+    if (!(await listaIgual(app, JOULE.Concluidos))) console.log(`  módulos na tela: ${JSON.stringify(await modulosNaTela(app))}`);
+    /* Nenhuma região viva dentro da lista, já com os itens na tela: a troca de situação seria lida solta, além do anúncio (R19 de QA) */
+    checks.push(["lista de módulos sem aria-live", (await app.locator('[id$="--modulesList"] li.sapMLIB').count()) === JOULE.Modulos.length && (await app.locator('[id$="--modulesList"] [aria-live]').count()) === 0]);
+    /* O InvisibleMessage do UI5 limpa o texto logo depois: um observador guarda cada anúncio */
+    await app.evaluate(() => {
+      window.__anuncios = [];
+      /* Só a região polida do InvisibleMessage: um anúncio assertivo interromperia o leitor de tela */
+      new MutationObserver(() => { const el = document.getElementById("__invisiblemessage-polite"); if (el && el.textContent.trim()) window.__anuncios.push(el.textContent.trim()); })
+        .observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
     await app.locator("button", { hasText: "Concluir módulo" }).click();
+    checks.push(["concluir módulo marca o próximo da lista na hora", await ate(() => listaIgual(app, JOULE.Concluidos + 1))]);
+    /* O anúncio vai para a região aria-live do InvisibleMessage; o foco segue no botão (R19 de UX/UI) */
+    const anuncioEsperado = `Módulo ${JOULE.Concluidos + 1} concluído: ${JOULE.Modulos[JOULE.Concluidos].Titulo}. Próximo: ${JOULE.Modulos[JOULE.Concluidos + 1].Titulo}.`;
+    checks.push(["concluir anuncia o módulo e o próximo, com o foco no botão", await ate(() => app.evaluate((t) => window.__anuncios.includes(t), anuncioEsperado))
+      && await app.evaluate(() => document.activeElement?.closest("button")?.textContent.includes("Concluir módulo") === true)]);
     await app.reload();
     await app.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     checks.push(["progresso restaurado ao recarregar", await ate(async () => (await app.locator(".sapMPI:visible").first().innerText()).includes("50%"))]);
+    checks.push(["módulos marcados de novo ao recarregar", await ate(() => listaIgual(app, JOULE.Concluidos + 1))]);
+    /* Desfazer tem a própria checagem da lista e do anúncio (R19 de QA); depois, conclui de novo para o resumo abaixo */
+    await app.evaluate(() => {
+      window.__anuncios = [];
+      /* Só a região polida do InvisibleMessage: um anúncio assertivo interromperia o leitor de tela */
+      new MutationObserver(() => { const el = document.getElementById("__invisiblemessage-polite"); if (el && el.textContent.trim()) window.__anuncios.push(el.textContent.trim()); })
+        .observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    await app.locator("button", { hasText: "Desfazer" }).click();
+    const anuncioDesfazer = `Módulo ${JOULE.Concluidos + 1} voltou para a fazer: ${JOULE.Modulos[JOULE.Concluidos].Titulo}.`;
+    checks.push(["desfazer volta a lista e anuncia o módulo", await ate(() => listaIgual(app, JOULE.Concluidos)) && await ate(() => app.evaluate((t) => window.__anuncios.includes(t), anuncioDesfazer))]);
+    await app.locator("button", { hasText: "Concluir módulo" }).click();
+    await ate(() => listaIgual(app, JOULE.Concluidos + 1));
     /* De volta à lista, o resumo inclui o módulo concluído */
     const depois = TRILHAS.map((t) => (t.Id === "4" ? { ...t, Concluidos: t.Concluidos + 1 } : t));
     await app.goto(`${BASE}/index.html#/`);
@@ -265,6 +303,15 @@ async function main() {
     await mob.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     await semAnimacao(mob);
     checks.push(["celular: detalhe sem rolagem horizontal (375 px)", await semRolagemLateral()]);
+    checks.push(["celular: axe sem violações no detalhe (375 px)", semViolacoes("detalhe no celular", await axe(mob))]);
+    /* A 320 px, os nomes longos dos módulos quebram a linha em vez de sair com "…" (trilha 5, R19 de UX/UI) */
+    await mob.setViewportSize({ width: 320, height: 640 });
+    await mob.goto(`${BASE}/index.html#/trilha/5`);
+    await mob.locator('[id$="--modulesList"] li.sapMLIB').first().waitFor({ timeout: 60000 });
+    await semAnimacao(mob);
+    const cortados = await mob.locator('[id$="--modulesList"] .sapMSLITitleOnly, [id$="--modulesList"] .sapMSLITitle').evaluateAll((els) => els.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+    if (cortados.length) console.log(`  320 px: nomes cortados: ${cortados.join(" | ")}`);
+    checks.push(["celular: nomes dos módulos inteiros a 320 px", cortados.length === 0 && (await mob.locator('[id$="--modulesList"] .sapMSLITitleOnly, [id$="--modulesList"] .sapMSLITitle').count()) === 7]);
     await cel.close();
     /* Medição (D5): nada do GoatCounter em localhost; no "site publicado", o script carrega e o detalhe conta o evento */
     const pedidosGc = [];

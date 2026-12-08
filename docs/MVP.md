@@ -37,7 +37,7 @@ Comandos rodados em 18/11/2026, na branch `feature/2026-11-18`, salvo indicaçã
 | 8 | Acessibilidade básica | Atende | `npm test`: axe (WCAG 2.1 A e AA) sem violações na lista com as 11 trilhas reais em 1280 px, no detalhe, na trilha inexistente e na lista em 375 px (celular); detalhe aberto só com Tab e Enter; foco visível conferido no anel que o UI5 desenha (`.sapMFocusable::before`); lista de ordenação abre pelo teclado e fecha com Esc. No celular (375 px), nenhum elemento visível passa da borda na lista e no detalhe; a checagem achou o título cortado em "Minha jornada de apre..." e ele passou a quebrar a linha (#31). Lighthouse no site: acessibilidade 100 nas 4 execuções. O app não tem tema escuro próprio (só `sap_horizon`, sem `prefers-color-scheme`), então a segunda passada do axe é a do celular | — |
 | 9 | Segurança e conformidade | Atende | `npm audit --omit=dev`: 0 vulnerabilidades (18/11/2026). `gh api "repos/douglasabnovato/learning-portal-fiori-sap/dependabot/alerts?state=open&per_page=100"` em 18/11/2026: 3 abertos (#1 `@sigstore/core`, #2 `sigstore` e #20 `minimatch`), os 3 na [ADR-06](adr/0006-aceitar-alertas-de-desenvolvimento.md), de desenvolvimento, fora do `dist/`. O ESLint novo não muda o `npm audit` completo (25 antes e depois). Sem segredo no código; sem dado pessoal (progresso e favoritos só no navegador) | #35 |
 | 10 | Entrega confiável | Atende | `gh api repos/douglasabnovato/learning-portal-fiori-sap/rules/branches/main` em 18/11/2026: `deletion`, `non_fast_forward`, `pull_request` e `required_status_checks`; o ruleset `principal-protegida` exige o check `verificar` | — |
-| 11 | Testes dos fluxos críticos | Atende | `npm run lint`: 0 problemas. `npm test`: 49 asserções QUnit, 3 do OPA5 e 33 checagens no navegador, nenhuma pulada, sem esperas fixas (#33); 3 execuções seguidas verdes, em 34, 33 e 32 s (antes: 67 e 85 s). `npm run build` e `npm run test:dist`: 8 checagens no `dist/` servido em `/learning-portal-fiori-sap/`. O CI roda lint, testes, build e `test:dist` no job `verificar` | — |
+| 11 | Testes dos fluxos críticos | Atende | `npm run lint`: 0 problemas. `npm test`: 49 asserções QUnit, 3 do OPA5 e 33 checagens no navegador (em 08/12/2026, com a lista de módulos da #20: 63 asserções QUnit, 3 do OPA5 e 41 checagens, entre elas os nomes dos módulos inteiros a 320 px, o anúncio polido de "Concluir módulo" e "Desfazer" para o leitor de tela, a lista sem `aria-live` e o axe no detalhe a 375 px), nenhuma pulada, sem esperas fixas (#33); 3 execuções seguidas verdes, em 34, 33 e 32 s (antes: 67 e 85 s). `npm run build` e `npm run test:dist`: 8 checagens no `dist/` servido em `/learning-portal-fiori-sap/`. O CI roda lint, testes, build e `test:dist` no job `verificar` | — |
 | 12 | Documentação honesta | Atende | README: `npm start`, `npm run lint`, `npm test`, `npm run build` e `npm run test:dist` conferidos contra o `package.json`; o link do site responde 200 e abre o portal. `docs/DEPLOY.md` com o estado de 18/11/2026 e o tamanho do `dist/` | — |
 
 **Atendidos:** 1, 2, 3, 4, 6, 8, 9, 10, 11 e 12. **Parcial:** 5. **Não atende:** 7.
@@ -61,6 +61,7 @@ Comandos rodados em 18/11/2026, na branch `feature/2026-11-18`, salvo indicaçã
 | 11 | Celular (375 px) no teste do navegador | Feito em 18/11/2026 (#31) |
 | 12 | `dist/` enxuto e teste do build no subcaminho | Feito em 18/11/2026 (#30) |
 | 13 | ESLint e OPA5 no CI | Feito em 18/11/2026 (#19) |
+| 14 | Lista de módulos no detalhe da trilha | Feito em 08/12/2026 na sprint `developer/sprint-2026-12-10` (#20); chega ao site depois do merge na `main` e da publicação |
 
 ## 3. Fora do MVP
 
@@ -74,6 +75,7 @@ OData real, SAP BTP, autenticação e gráficos.
 
 ## Histórico
 
+- 08/12/2026: lista de módulos no detalhe (#20), na sprint. O critério 11 ganhou os números novos do `npm test`; os outros critérios não mudam.
 - 20/11/2026: bloco Produto padronizado, sem mudar critérios.
 
 ### Revisão de 16/11/2026, 14h50 (antes da revisão de 18/11)
