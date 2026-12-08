@@ -26,15 +26,17 @@
         .lpAbertura__texto { padding: 1rem; }
         .lpAbertura h1 { margin: 0 0 1rem; font-size: 2rem; font-weight: bold; line-height: 1.15; }
         .lpAbertura p { margin: 0; font-size: 0.875rem; line-height: 1.4; }
+        .lpAbertura .lpAbertura__aviso { margin-top: 2rem; padding: 0.4375rem 1rem; background: #e1f4ff; border: 1px solid #7bcfff; border-radius: 0.5rem; }
     </style>
 </head>
 <body class="sapUiBody" id="content">
-    <!-- Título e boas-vindas em HTML puro (#39); a lista e o detalhe tiram a faixa ao serem pintados (model/abertura.js) -->
+    <!-- Título, subtítulo e boas-vindas em HTML puro (#39), com os textos do i18n.properties (o npm test confere); a lista e o detalhe tiram a faixa ao serem pintados (model/abertura.js) -->
     <div id="lpAbertura" class="lpAbertura">
         <div class="lpAbertura__barra">Learning Portal Fiori SAP</div>
         <div class="lpAbertura__texto">
             <h1>Minha jornada de aprendizado</h1>
             <p>Continue sua formação em tecnologia SAP e acompanhe seu progresso.</p>
+            <p class="lpAbertura__aviso">Bem-vindo ao Learning Portal! Aqui você acompanha suas trilhas de formação em SAPUI5, Fiori, ABAP Cloud, BTP e Inteligência Artificial.</p>
         </div>
     </div>
     <div data-sap-ui-component data-name="com.douglas.learningportal" data-id="container" data-settings='{"id" : "learningportal"}'></div>

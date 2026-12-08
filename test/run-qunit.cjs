@@ -1,5 +1,7 @@
 /* Executor de testes: sobe o "ui5 serve", roda o QUnit e as checagens do app no Chromium headless (lista, resumo, ordenação, busca, detalhe, 404, progresso, favoritos, teclado, foco, Esc, falhas, medição, axe e celular em 375 px) e o OPA5 do fluxo principal */
 const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
 const { chromium } = require("playwright");
 const AxeBuilder = require("@axe-core/playwright").default;
 const TRILHAS = require("../webapp/model/trilhas.json").Trilhas;
@@ -222,7 +224,14 @@ async function main() {
     const ab = await a11y.newPage();
     await ab.route(/\/resources\/sap-ui-(core|custom)\.js$/, (r) => r.abort());
     await ab.goto(`${BASE}/index.html`);
-    checks.push(["sem o UI5, título e boas-vindas já aparecem em HTML", await ab.getByRole("heading", { level: 1, name: "Minha jornada de aprendizado" }).isVisible() && await ab.locator("#lpAbertura").getByText("Continue sua formação em tecnologia SAP e acompanhe seu progresso.").isVisible()]);
+    /* Os textos da faixa são os mesmos do i18n.properties: mudar um sem o outro faz a página trocar de texto ao carregar */
+    const i18n = {};
+    for (const linha of fs.readFileSync(path.join(__dirname, "..", "webapp", "i18n", "i18n.properties"), "utf8").split(/\r?\n/)) {
+      const m = /^(\w+)=(.*)$/.exec(linha);
+      if (m) i18n[m[1]] = m[2].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    }
+    const faixa = ab.locator("#lpAbertura");
+    checks.push(["sem o UI5, título e boas-vindas já aparecem em HTML", await ab.getByRole("heading", { level: 1, name: i18n.welcomeTitle, exact: true }).isVisible() && await faixa.getByText(i18n.welcomeSubtitle, { exact: true }).isVisible() && await faixa.getByText(i18n.welcomeMessage, { exact: true }).isVisible()]);
     /* O bootstrap vem depois da faixa: no head ele trava a pintura até o sap-ui-custom.js baixar e rodar */
     checks.push(["bootstrap do UI5 depois da faixa, no fim do body", await ab.evaluate(() => document.querySelector("#lpAbertura ~ script#sap-ui-bootstrap") !== null && document.querySelector("head script#sap-ui-bootstrap") === null)]);
     checks.push(["axe sem violações na faixa de abertura", semViolacoes("faixa de abertura", await axe(ab))]);
