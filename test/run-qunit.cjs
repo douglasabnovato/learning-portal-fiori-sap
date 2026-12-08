@@ -107,17 +107,21 @@ async function main() {
     /* Módulos da trilha (#20): a lista do detalhe tem os nomes do JSON e a situação em texto, em ordem */
     const JOULE = TRILHAS.find((t) => t.Id === "4");
     const modulosNaTela = (p) => p.locator('[id$="--modulesList"] li.sapMLIB').evaluateAll((lis) => lis.map((li) => ({
-      titulo: li.querySelector('[id$="-titleText"]')?.textContent.trim(),
-      situacao: li.querySelector('[id$="-infoText"]')?.textContent.trim()
+      /* Vale com e sem o wrapping do UI5: o texto do título sem o da situação, que pode estar dentro dele */
+      titulo: [...(li.querySelector(".sapMSLITitleOnly, .sapMSLITitle")?.childNodes || [])].filter((n) => !n.classList?.contains("sapMSLIInfo")).map((n) => n.textContent).join("").trim(),
+      situacao: li.querySelector(".sapMSLIInfo")?.textContent.trim()
     })));
     const esperado = (n) => JOULE.Modulos.map((m, i) => ({ titulo: `${i + 1}. ${m.Titulo}`, situacao: i < n ? "Concluído" : (i === n ? "Próximo" : "A fazer") }));
     const listaIgual = async (p, n) => JSON.stringify(await modulosNaTela(p)) === JSON.stringify(esperado(n));
+    /* Nenhuma região viva dentro da lista: a troca de situação seria lida solta, além do anúncio (R19 de QA) */
+    checks.push(["lista de módulos sem aria-live", await app.locator('[id$="--modulesList"] [aria-live]').count() === 0]);
     checks.push([`detalhe lista os ${JOULE.Modulos.length} módulos, ${JOULE.Concluidos} concluído e o próximo marcado`, await ate(() => listaIgual(app, JOULE.Concluidos))]);
     if (!(await listaIgual(app, JOULE.Concluidos))) console.log(`  módulos na tela: ${JSON.stringify(await modulosNaTela(app))}`);
     /* O InvisibleMessage do UI5 limpa o texto logo depois: um observador guarda cada anúncio */
     await app.evaluate(() => {
       window.__anuncios = [];
-      new MutationObserver(() => document.querySelectorAll('[id^="__invisiblemessage"]').forEach((el) => { if (el.textContent.trim()) window.__anuncios.push(el.textContent.trim()); }))
+      /* Só a região polida do InvisibleMessage: um anúncio assertivo interromperia o leitor de tela */
+      new MutationObserver(() => { const el = document.getElementById("__invisiblemessage-polite"); if (el && el.textContent.trim()) window.__anuncios.push(el.textContent.trim()); })
         .observe(document.body, { subtree: true, childList: true, characterData: true });
     });
     await app.locator("button", { hasText: "Concluir módulo" }).click();
@@ -133,7 +137,8 @@ async function main() {
     /* Desfazer tem a própria checagem da lista e do anúncio (R19 de QA); depois, conclui de novo para o resumo abaixo */
     await app.evaluate(() => {
       window.__anuncios = [];
-      new MutationObserver(() => document.querySelectorAll('[id^="__invisiblemessage"]').forEach((el) => { if (el.textContent.trim()) window.__anuncios.push(el.textContent.trim()); }))
+      /* Só a região polida do InvisibleMessage: um anúncio assertivo interromperia o leitor de tela */
+      new MutationObserver(() => { const el = document.getElementById("__invisiblemessage-polite"); if (el && el.textContent.trim()) window.__anuncios.push(el.textContent.trim()); })
         .observe(document.body, { subtree: true, childList: true, characterData: true });
     });
     await app.locator("button", { hasText: "Desfazer" }).click();
