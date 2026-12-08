@@ -24,6 +24,23 @@ sap.ui.define([
             var oModel = this.getOwnerComponent().getModel();
             oModel.dataLoaded().then(this._refresh.bind(this), this._refresh.bind(this));
             UIComponent.getRouterFor(this).getRoute("master").attachPatternMatched(this._refresh, this);
+            this.getView().addEventDelegate({ onAfterShow: this._onAfterShow }, this);
+        },
+
+        /* Primeira abertura da lista (#50): o NavContainer põe o foco no primeiro elemento focável (o link "Continuar")
+           e rola a página até ele; no celular, o título saía da tela. Com os dados chegando depois, o foco ia para a busca,
+           que no celular abre o teclado. Na primeira vez, o foco sai e a página volta ao topo, como num site comum.
+           A volta do detalhe não passa por aqui: o foco volta ao card que abriu a trilha */
+        _onAfterShow: function (oEvent) {
+            if (!oEvent.firstTime) {
+                return;
+            }
+            var oAtivo = document.activeElement;
+            var oDom = this.getView().getDomRef();
+            if (oAtivo && oDom && oDom.contains(oAtivo)) {
+                oAtivo.blur();
+            }
+            this.byId("mainPage").scrollTo(0, 0);
         },
 
         /* A faixa de abertura do index.html sai quando a lista é pintada, com o título do UI5 no mesmo lugar (#39) */

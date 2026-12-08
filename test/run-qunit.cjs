@@ -309,6 +309,28 @@ async function main() {
     checks.push(["com o UI5, a faixa sai e fica um só h1 (detalhe direto)", await semFaixa("#/trilha/4", (p) => p.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 }))]);
     checks.push(["com o UI5, a faixa sai (trilha inexistente)", await semFaixa("#/trilha/999", (p) => p.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 }), 0)]);
     checks.push(["com o UI5, a faixa sai e fica um só h1 (rota desconhecida)", await semFaixa("#/rota-que-nao-existe", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
+    /* Lista abre no topo (#50): o foco automático do primeiro quadro não rola a página; o título fica na tela a 375×640 e a 1280×600 (telas baixas, onde o link "Continuar" fica abaixo da dobra) */
+    const noTopo = async (largura, altura) => {
+      const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: largura, height: altura } });
+      ctx.setDefaultNavigationTimeout(60000);
+      const p = await ctx.newPage();
+      await p.goto(`${BASE}/index.html`);
+      await p.waitForSelector(".sapFCard", { timeout: 60000 });
+      await semAnimacao(p);
+      await p.waitForTimeout(500);
+      const r = await p.evaluate(() => {
+        const cont = document.querySelector('[id$="--mainPage-cont"]');
+        const h1 = document.querySelector("h1").getBoundingClientRect();
+        const ativo = document.activeElement;
+        return { rolagem: cont ? cont.scrollTop : -1, h1Topo: Math.round(h1.top), h1Base: Math.round(h1.bottom), alto: innerHeight, ativo: ativo && ativo.id };
+      });
+      await ctx.close();
+      const ok = r.rolagem === 0 && r.h1Topo >= 0 && r.h1Base <= r.alto && !/master--/.test(r.ativo || "");
+      if (!ok) console.log(`  lista a ${largura} px: ${JSON.stringify(r)}`);
+      return ok;
+    };
+    checks.push(["lista abre no topo, com o título na tela (375×640)", await noTopo(375, 640)]);
+    checks.push(["lista abre no topo, com o título na tela (1280×600)", await noTopo(1280, 600)]);
     /* Foco visível: no tema Horizon, o UI5 desenha o foco no ::before do .sapMFocusable (borda de 2 px).
        Confere esse desenho com foco e sem foco, e que os pixels do botão mudam */
     const fo = await a11y.newPage();
