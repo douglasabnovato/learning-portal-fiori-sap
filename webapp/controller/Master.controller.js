@@ -9,8 +9,9 @@ sap.ui.define([
     "sap/m/MessageToast",
     "../model/formatter",
     "../model/resumo",
-    "../model/favoritos"
-], function (Controller, UIComponent, JSONModel, Filter, FilterOperator, Sorter, MessageToast, formatter, resumo, favoritos) {
+    "../model/favoritos",
+    "../model/abertura"
+], function (Controller, UIComponent, JSONModel, Filter, FilterOperator, Sorter, MessageToast, formatter, resumo, favoritos, abertura) {
     "use strict";
 
     return Controller.extend("com.douglas.learningportal.controller.Master", {
@@ -23,6 +24,11 @@ sap.ui.define([
             var oModel = this.getOwnerComponent().getModel();
             oModel.dataLoaded().then(this._refresh.bind(this), this._refresh.bind(this));
             UIComponent.getRouterFor(this).getRoute("master").attachPatternMatched(this._refresh, this);
+        },
+
+        /* A faixa de abertura do index.html sai quando a lista é pintada, com o título do UI5 no mesmo lugar (#39) */
+        onAfterRendering: function () {
+            abertura.tirar();
         },
 
         /* Recalcula contagem e resumo a partir das trilhas atuais */
@@ -97,6 +103,11 @@ sap.ui.define([
         /* Atualiza o texto "N trilhas" e o número que liga o estado vazio
            (antes o estado vazio comparava o texto "0 trilhas" com 0 e nunca aparecia) */
         _updateCount: function () {
+            /* A rota da lista chega antes das trilhas: sem elas, a contagem fica como está (-1) e o estado vazio
+               não pisca nem baixa a ilustração na abertura (#39). Depois do carregamento, o dataLoaded chama de novo */
+            if (!this.getOwnerComponent().getModel().getProperty("/Trilhas")) {
+                return;
+            }
             var oBinding = this.byId("trilhasGrid").getBinding("items");
             var iCount = oBinding ? oBinding.getLength() : 0;
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();

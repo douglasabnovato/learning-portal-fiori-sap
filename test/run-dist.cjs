@@ -89,6 +89,21 @@ async function main() {
     await browser.close();
     if (server) server.close();
   }
+  /* Pacote de abertura (#39): o bundle padrão do build tinha 631 KB com gzip; o próprio (ui5.yaml) fica abaixo de 600 KB,
+     sem as trilhas em dobro (vêm do modelo) e com o ComponentSupport dentro (antes era um pedido à parte) */
+  if (!SITE) {
+    const pacote = fs.readFileSync(path.join(DIST, "resources", "sap-ui-custom.js"), "utf8");
+    const kb = Math.round(zlib.gzipSync(pacote, { level: 9 }).length / 1024);
+    console.log(`  pacote de abertura: ${Math.round(Buffer.byteLength(pacote) / 1024)} KB, ${kb} KB com gzip`);
+    checks.push(["dist: pacote de abertura abaixo de 600 KB com gzip", kb < 600]);
+    checks.push(["dist: pacote sem as trilhas (vêm do modelo)", !pacote.includes("com/douglas/learningportal/model/trilhas.json")]);
+    /* Dentro do pacote: o detalhe (fora dele, abrir uma trilha ia de 60 ms para 3,4 s) e os módulos que a abertura pedia à parte (R19 QA) */
+    const dentro = ["com/douglas/learningportal/controller/Detail.controller", "sap/ui/core/ComponentSupport", "sap/ui/core/date/Gregorian", "sap/ui/core/boot/FieldHelpEndpoint", "sap/ui/core/boot/KeyboardInteractionEndpoint"]
+      .filter((m) => !pacote.includes(`predefine("${m}"`));
+    if (!pacote.includes('"com/douglas/learningportal/view/Detail.view.xml":')) dentro.push("com/douglas/learningportal/view/Detail.view.xml");
+    if (dentro.length) console.log(`  fora do pacote: ${dentro.join(", ")}`);
+    checks.push(["dist: detalhe e módulos da abertura dentro do pacote", dentro.length === 0]);
+  }
   for (const e of erros.slice(0, 20)) console.log(`  erro: ${e}`);
   for (const e of externos.slice(0, 5)) console.log(`  externo: ${e}`);
   let falhas = 0;

@@ -17,8 +17,8 @@ Como o portal vai ao ar no GitHub Pages, de graça. Revisto em 18/11/2026: o sit
 |---|---|
 | `.github/workflows/ci.yml` | Em cada PR para a `main` ou para `developer/**` e em cada push na `main`: `npm ci`, `npm run lint`, instala o Chromium, `npm test`, `npm run build` e `npm run test:dist`. Job `verificar`, exigido pelo ruleset `principal-protegida` |
 | `.github/workflows/deploy.yml` | Workflow **Publicar**. Roda em push na `main` só se `vars.PAGES_VIA_ACTIONS == 'true'`, ou à mão (`workflow_dispatch`). Repete os testes, o build e o `test:dist` e publica a pasta `dist/` com `actions/deploy-pages` |
-| `npm run build` | `ui5 build self-contained --all --clean-dest` gera o `dist/` com a biblioteca OpenUI5 embutida, sem CDN. Depois, `scripts/enxugar-dist.cjs` tira o que o site não usa (ver seção 6) |
-| `npm run test:dist` | `test/run-dist.cjs` serve o `dist/` em `/learning-portal-fiori-sap/`, com gzip, e confere no Chromium a lista, a busca, o detalhe, o F5, a trilha inexistente e o estado vazio, sem requisição com erro e sem `ui5.sap.com`. Com `SITE_URL`, faz o mesmo no site publicado |
+| `npm run build` | `ui5 build self-contained --all --clean-dest --exclude-task generateStandaloneAppBundle` gera o `dist/` com a biblioteca OpenUI5 embutida, sem CDN. O `sap-ui-custom.js` sai do pacote próprio do `ui5.yaml` (#39): sem as dependências condicionais e sem as trilhas em dobro, 581 KB com gzip em vez de 632 KB. Depois, `scripts/enxugar-dist.cjs` tira o que o site não usa (ver seção 6) |
+| `npm run test:dist` | `test/run-dist.cjs` serve o `dist/` em `/learning-portal-fiori-sap/`, com gzip, e confere no Chromium a lista, a busca, o detalhe, o F5, a trilha inexistente e o estado vazio, sem requisição com erro e sem `ui5.sap.com`. No `dist/` local, confere também o pacote de abertura abaixo de 600 KB com gzip. Com `SITE_URL`, faz o mesmo no site publicado |
 
 Por que o app funciona no subcaminho `/learning-portal-fiori-sap/` sem mudar código:
 - o `webapp/index.html` carrega `resources/sap-ui-core.js` por caminho relativo, e o build troca por `resources/sap-ui-custom.js` dentro do `dist/`;

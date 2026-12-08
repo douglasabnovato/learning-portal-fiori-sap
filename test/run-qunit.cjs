@@ -1,5 +1,7 @@
 /* Executor de testes: sobe o "ui5 serve", roda o QUnit e as checagens do app no Chromium headless (lista, resumo, ordenação, busca, detalhe, 404, progresso, favoritos, teclado, foco, Esc, falhas, medição, axe e celular em 375 px) e o OPA5 do fluxo principal */
 const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
 const { chromium } = require("playwright");
 const AxeBuilder = require("@axe-core/playwright").default;
 const TRILHAS = require("../webapp/model/trilhas.json").Trilhas;
@@ -218,6 +220,95 @@ async function main() {
     await ax.goto(`${BASE}/index.html#/trilha/999`);
     await ax.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 });
     checks.push(["axe sem violações na trilha inexistente", semViolacoes("trilha inexistente", await axe(ax))]);
+    /* Faixa de abertura (#39): sem o UI5 (bootstrap barrado), o título e as boas-vindas já aparecem em HTML, sem violação do axe */
+    const ab = await a11y.newPage();
+    await ab.route(/\/resources\/sap-ui-(core|custom)\.js$/, (r) => r.abort());
+    await ab.goto(`${BASE}/index.html`);
+    /* Os textos da faixa são os mesmos do i18n.properties: mudar um sem o outro faz a página trocar de texto ao carregar */
+    const i18n = {};
+    for (const linha of fs.readFileSync(path.join(__dirname, "..", "webapp", "i18n", "i18n.properties"), "utf8").split(/\r?\n/)) {
+      const m = /^(\w+)=(.*)$/.exec(linha);
+      if (m) i18n[m[1]] = m[2].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    }
+    const faixa = ab.locator("#lpAbertura");
+    checks.push(["sem o UI5, título e boas-vindas já aparecem em HTML", await ab.getByRole("heading", { level: 1, name: i18n.welcomeTitle, exact: true }).isVisible() && await faixa.getByText(i18n.welcomeSubtitle, { exact: true }).isVisible() && await faixa.getByText(i18n.welcomeMessage, { exact: true }).isVisible()]);
+    /* O bootstrap vem depois da faixa: no head ele trava a pintura até o sap-ui-custom.js baixar e rodar */
+    checks.push(["bootstrap do UI5 depois da faixa, no fim do body", await ab.evaluate(() => document.querySelector("#lpAbertura ~ script#sap-ui-bootstrap") !== null && document.querySelector("head script#sap-ui-bootstrap") === null)]);
+    checks.push(["axe sem violações na faixa de abertura", semViolacoes("faixa de abertura", await axe(ab))]);
+    await ab.close();
+    /* Link direto para uma trilha, sem o UI5: a faixa fica só com a barra (R19 UX/UI) */
+    const abDet = await a11y.newPage();
+    await abDet.route(/sap-ui-(core|custom)\.js$/, (r) => r.abort());
+    await abDet.goto(`${BASE}/index.html#/trilha/4`);
+    checks.push(["sem o UI5, link direto de trilha mostra só a barra", await abDet.locator("#lpAbertura").getByText("Learning Portal Fiori SAP").isVisible() && (await abDet.locator("h1").count()) === 0 && (await abDet.getByText(i18n.welcomeMessage).count()) === 0]);
+    await abDet.close();
+    /* O texto não pula na troca: título e mensagem de boas-vindas da faixa no mesmo lugar dos do UI5, a 412 e a 1280 px (R19 UX/UI) */
+    const posicoes = (p) => p.evaluate(() => {
+      const caixa = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); const r = rg.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; };
+      document.querySelectorAll("*").forEach((e) => { if (e.scrollTop) e.scrollTop = 0; });
+      const aviso = document.querySelector(".lpAbertura__aviso") || document.querySelector(".sapMMsgStrip .sapMText, .sapMMsgStripMessage");
+      return { h1: caixa(document.querySelector("h1")), aviso: caixa(aviso) };
+    });
+    const alinhada = async (largura) => {
+      const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: largura, height: 800 } });
+      ctx.setDefaultNavigationTimeout(60000);
+      const sem = await ctx.newPage();
+      await sem.route(/sap-ui-(core|custom)\.js$/, (r) => r.abort());
+      await sem.goto(`${BASE}/index.html`);
+      const faixaPos = await posicoes(sem);
+      const com = await ctx.newPage();
+      await com.goto(`${BASE}/index.html`);
+      await com.waitForSelector(".sapFCard", { timeout: 60000 });
+      await semAnimacao(com);
+      const ui5Pos = await posicoes(com);
+      await ctx.close();
+      const perto = (a, b) => Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
+      const ok = perto(faixaPos.h1, ui5Pos.h1) && perto(faixaPos.aviso, ui5Pos.aviso);
+      if (!ok) console.log(`  faixa e UI5 a ${largura} px: faixa ${JSON.stringify(faixaPos)}, UI5 ${JSON.stringify(ui5Pos)}`);
+      return ok;
+    };
+    checks.push(["faixa alinhada ao UI5 a 412 px (título e boas-vindas)", await alinhada(412)]);
+    checks.push(["faixa alinhada ao UI5 a 1280 px (título e boas-vindas)", await alinhada(1280)]);
+    /* Estado vazio só quando vazio (#39): com as trilhas atrasadas, a lista não mostra "Nenhuma trilha encontrada"
+       nem baixa a ilustração enquanto espera; a ilustração vem quando a busca fica mesmo vazia */
+    const lento = await a11y.newPage();
+    const ilustracoes = [];
+    lento.on("request", (r) => { if (r.url().includes("sapIllus-")) ilustracoes.push(r.url()); });
+    await lento.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
+    await lento.goto(`${BASE}/index.html`);
+    await lento.locator('[id$="--searchField"]').waitFor({ timeout: 60000 });
+    const vazioNaEspera = await lento.getByText("Nenhuma trilha encontrada.").first().isVisible();
+    await lento.waitForSelector(".sapFCard", { timeout: 60000 });
+    await semAnimacao(lento);
+    const naCarga = ilustracoes.length;
+    if (vazioNaEspera || naCarga) console.log(`  estado vazio na carga: aviso ${vazioNaEspera}, ilustrações ${ilustracoes.join(" ")}`);
+    checks.push(["trilhas atrasadas: sem estado vazio nem ilustração na carga", !vazioNaEspera && naCarga === 0]);
+    await lento.locator("input[type=search]").fill("trilha-que-nao-existe");
+    checks.push(["ilustração do estado vazio carrega quando ele aparece", await ate(async () => await lento.getByText("Nenhuma trilha encontrada.").first().isVisible() && ilustracoes.some((u) => u.includes("NoSearchResults")))]);
+    await lento.close();
+    /* Com o UI5, a faixa sai na primeira página pintada, qualquer que seja a entrada: lista, detalhe, trilha inexistente e rota desconhecida.
+       Fica o h1 do UI5 (a página da trilha inexistente não tem h1, como antes da faixa) */
+    const semFaixa = async (hash, pronto, h1 = 1) => {
+      const p = await a11y.newPage();
+      /* A faixa só sai quando a página do UI5 já está no DOM: tirada antes, a tela fica em branco até o UI5 pintar (R19 QA) */
+      await p.addInitScript(() => {
+        new MutationObserver((mudancas, obs) => {
+          if (document.getElementById("lpAbertura") || !mudancas.some((m) => [...m.removedNodes].some((n) => n.id === "lpAbertura"))) return;
+          window.__faixaSaiuComUI5 = document.querySelector(".sapMPage") !== null;
+          obs.disconnect();
+        }).observe(document, { childList: true, subtree: true });
+      });
+      await p.goto(`${BASE}/index.html${hash}`);
+      await pronto(p);
+      const ok = await ate(async () => (await p.locator("#lpAbertura").count()) === 0 && (await p.locator("h1").count()) === h1) && await p.evaluate(() => window.__faixaSaiuComUI5 === true);
+      if (!ok) console.log(`  faixa de abertura em "${hash}": ${await p.locator("#lpAbertura").count()} faixa, ${await p.locator("h1").count()} h1, saiu com o UI5: ${await p.evaluate(() => window.__faixaSaiuComUI5)}`);
+      await p.close();
+      return ok;
+    };
+    checks.push(["com o UI5, a faixa sai e fica um só h1 (lista)", await semFaixa("", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
+    checks.push(["com o UI5, a faixa sai e fica um só h1 (detalhe direto)", await semFaixa("#/trilha/4", (p) => p.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 }))]);
+    checks.push(["com o UI5, a faixa sai (trilha inexistente)", await semFaixa("#/trilha/999", (p) => p.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 }), 0)]);
+    checks.push(["com o UI5, a faixa sai e fica um só h1 (rota desconhecida)", await semFaixa("#/rota-que-nao-existe", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
     /* Foco visível: no tema Horizon, o UI5 desenha o foco no ::before do .sapMFocusable (borda de 2 px).
        Confere esse desenho com foco e sem foco, e que os pixels do botão mudam */
     const fo = await a11y.newPage();
