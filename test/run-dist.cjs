@@ -89,6 +89,15 @@ async function main() {
     await browser.close();
     if (server) server.close();
   }
+  /* Pacote de abertura (#39): o bundle padrão do build tinha 631 KB com gzip; o próprio (ui5.yaml) fica abaixo de 600 KB,
+     sem as trilhas em dobro (vêm do modelo) e com o ComponentSupport dentro (antes era um pedido à parte) */
+  if (!SITE) {
+    const pacote = fs.readFileSync(path.join(DIST, "resources", "sap-ui-custom.js"), "utf8");
+    const kb = Math.round(zlib.gzipSync(pacote, { level: 9 }).length / 1024);
+    console.log(`  pacote de abertura: ${Math.round(Buffer.byteLength(pacote) / 1024)} KB, ${kb} KB com gzip`);
+    checks.push(["dist: pacote de abertura abaixo de 600 KB com gzip", kb < 600]);
+    checks.push(["dist: pacote sem as trilhas e com o ComponentSupport", !pacote.includes("com/douglas/learningportal/model/trilhas.json") && pacote.includes("sap/ui/core/ComponentSupport")]);
+  }
   for (const e of erros.slice(0, 20)) console.log(`  erro: ${e}`);
   for (const e of externos.slice(0, 5)) console.log(`  externo: ${e}`);
   let falhas = 0;
