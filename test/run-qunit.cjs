@@ -218,6 +218,30 @@ async function main() {
     await ax.goto(`${BASE}/index.html#/trilha/999`);
     await ax.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 });
     checks.push(["axe sem violações na trilha inexistente", semViolacoes("trilha inexistente", await axe(ax))]);
+    /* Faixa de abertura (#39): sem o UI5 (bootstrap barrado), o título e as boas-vindas já aparecem em HTML, sem violação do axe */
+    const ab = await a11y.newPage();
+    await ab.route(/\/resources\/sap-ui-(core|custom)\.js$/, (r) => r.abort());
+    await ab.goto(`${BASE}/index.html`);
+    checks.push(["sem o UI5, título e boas-vindas já aparecem em HTML", await ab.getByRole("heading", { level: 1, name: "Minha jornada de aprendizado" }).isVisible() && await ab.locator("#lpAbertura").getByText("Continue sua formação em tecnologia SAP e acompanhe seu progresso.").isVisible()]);
+    /* O bootstrap vem depois da faixa: no head ele trava a pintura até o sap-ui-custom.js baixar e rodar */
+    checks.push(["bootstrap do UI5 depois da faixa, no fim do body", await ab.evaluate(() => document.querySelector("#lpAbertura ~ script#sap-ui-bootstrap") !== null && document.querySelector("head script#sap-ui-bootstrap") === null)]);
+    checks.push(["axe sem violações na faixa de abertura", semViolacoes("faixa de abertura", await axe(ab))]);
+    await ab.close();
+    /* Com o UI5, a faixa sai na primeira página pintada, qualquer que seja a entrada: lista, detalhe, trilha inexistente e rota desconhecida.
+       Fica o h1 do UI5 (a página da trilha inexistente não tem h1, como antes da faixa) */
+    const semFaixa = async (hash, pronto, h1 = 1) => {
+      const p = await a11y.newPage();
+      await p.goto(`${BASE}/index.html${hash}`);
+      await pronto(p);
+      const ok = await ate(async () => (await p.locator("#lpAbertura").count()) === 0 && (await p.locator("h1").count()) === h1);
+      if (!ok) console.log(`  faixa de abertura em "${hash}": ${await p.locator("#lpAbertura").count()} faixa, ${await p.locator("h1").count()} h1`);
+      await p.close();
+      return ok;
+    };
+    checks.push(["com o UI5, a faixa sai e fica um só h1 (lista)", await semFaixa("", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
+    checks.push(["com o UI5, a faixa sai e fica um só h1 (detalhe direto)", await semFaixa("#/trilha/4", (p) => p.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 }))]);
+    checks.push(["com o UI5, a faixa sai (trilha inexistente)", await semFaixa("#/trilha/999", (p) => p.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 }), 0)]);
+    checks.push(["com o UI5, a faixa sai e fica um só h1 (rota desconhecida)", await semFaixa("#/rota-que-nao-existe", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
     /* Foco visível: no tema Horizon, o UI5 desenha o foco no ::before do .sapMFocusable (borda de 2 px).
        Confere esse desenho com foco e sem foco, e que os pixels do botão mudam */
     const fo = await a11y.newPage();

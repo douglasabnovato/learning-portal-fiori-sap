@@ -7,8 +7,9 @@ sap.ui.define([
     "sap/ui/core/library",
     "../model/formatter",
     "../model/progress",
-    "../model/modulos"
-], function (Controller, UIComponent, History, InvisibleMessage, coreLibrary, formatter, progress, modulos) {
+    "../model/modulos",
+    "../model/abertura"
+], function (Controller, UIComponent, History, InvisibleMessage, coreLibrary, formatter, progress, modulos, abertura) {
     "use strict";
 
     return Controller.extend("com.douglas.learningportal.controller.Detail", {
@@ -18,6 +19,11 @@ sap.ui.define([
         /* Escuta a rota de detalhe */
         onInit: function () {
             UIComponent.getRouterFor(this).getRoute("detail").attachPatternMatched(this._onObjectMatched, this);
+        },
+
+        /* Entrada direta no detalhe: a faixa de abertura do index.html sai quando esta página é pintada (#39) */
+        onAfterRendering: function () {
+            abertura.tirar();
         },
 
         /* Vincula a visão à trilha com o Id da URL, depois que os dados carregam */

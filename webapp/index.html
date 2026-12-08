@@ -17,7 +17,29 @@
             document.head.appendChild(s);
         })();
     </script>
-    <!-- Bootstrap local (UI5 Tooling em desenvolvimento; incluído no build self-contained). Antes dependia do CDN ui5.sap.com -->
+    <!-- Faixa de abertura (#39): no celular o UI5 levava segundos para pintar o título. Estes estilos pequenos vêm no próprio HTML,
+         para a faixa aparecer antes do sap-ui-custom.js; as medidas seguem a página da lista (barra de 40 px, título de 32 px) -->
+    <style>
+        body { margin: 0; background: #f5f6f7; }
+        .lpAbertura { font-family: "72", "72full", Arial, Helvetica, sans-serif; color: #131e29; }
+        .lpAbertura__barra { height: 2.5rem; padding: 0 1rem; background: #fff; display: flex; align-items: center; font-size: 1rem; font-weight: bold; }
+        .lpAbertura__texto { padding: 1rem; }
+        .lpAbertura h1 { margin: 0 0 1rem; font-size: 2rem; font-weight: bold; line-height: 1.15; }
+        .lpAbertura p { margin: 0; font-size: 0.875rem; line-height: 1.4; }
+    </style>
+</head>
+<body class="sapUiBody" id="content">
+    <!-- Título e boas-vindas em HTML puro (#39); a lista e o detalhe tiram a faixa ao serem pintados (model/abertura.js) -->
+    <div id="lpAbertura" class="lpAbertura">
+        <div class="lpAbertura__barra">Learning Portal Fiori SAP</div>
+        <div class="lpAbertura__texto">
+            <h1>Minha jornada de aprendizado</h1>
+            <p>Continue sua formação em tecnologia SAP e acompanhe seu progresso.</p>
+        </div>
+    </div>
+    <div data-sap-ui-component data-name="com.douglas.learningportal" data-id="container" data-settings='{"id" : "learningportal"}'></div>
+    <!-- Bootstrap local (UI5 Tooling em desenvolvimento; incluído no build self-contained). Antes dependia do CDN ui5.sap.com.
+         Fica no fim do body (#39): no head ele travava a página até baixar e rodar, e a faixa de abertura só aparecia depois -->
     <script id="sap-ui-bootstrap" src="resources/sap-ui-core.js"
         data-sap-ui-theme="sap_horizon"
         data-sap-ui-resource-roots='{ "com.douglas.learningportal": "./" }'
@@ -26,8 +48,5 @@
         data-sap-ui-async="true"
         data-sap-ui-frame-options="trusted">
     </script>
-</head>
-<body class="sapUiBody" id="content">
-    <div data-sap-ui-component data-name="com.douglas.learningportal" data-id="container" data-settings='{"id" : "learningportal"}'></div>
 </body>
 </html>
