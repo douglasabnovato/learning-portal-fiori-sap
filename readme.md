@@ -159,6 +159,16 @@ Não Iniciado → None
 
 ---
 
+### 📋 Módulos da trilha
+
+O detalhe lista os módulos da trilha em ordem, com a situação de cada um em texto: **Concluído**, **Próximo** ou **A fazer**. **Concluir módulo** marca o próximo da lista, e **Desfazer** volta o último.
+
+- Os nomes vêm de `Modulos` no `model/trilhas.json`.
+- O `model/modulos.js` marca a situação a partir dos módulos concluídos.
+- O teste `modulos.qunit.js` confere o JSON real: nenhum módulo repetido, e o `ModulosCount` igual ao tamanho da lista.
+
+---
+
 ### 🎯 Status das Trilhas
 
 O status da formação é apresentado visualmente no Card.
