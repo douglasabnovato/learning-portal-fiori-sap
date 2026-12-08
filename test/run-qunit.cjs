@@ -107,15 +107,25 @@ async function main() {
     /* Módulos da trilha (#20): a lista do detalhe tem os nomes do JSON e a situação em texto, em ordem */
     const JOULE = TRILHAS.find((t) => t.Id === "4");
     const modulosNaTela = (p) => p.locator('[id$="--modulesList"] li.sapMLIB').evaluateAll((lis) => lis.map((li) => ({
-      titulo: li.querySelector(".sapMSLITitleOnly, .sapMSLITitle")?.textContent.trim(),
-      situacao: li.querySelector(".sapMSLIInfo")?.textContent.trim()
+      titulo: li.querySelector('[id$="-titleText"]')?.textContent.trim(),
+      situacao: li.querySelector('[id$="-infoText"]')?.textContent.trim()
     })));
     const esperado = (n) => JOULE.Modulos.map((m, i) => ({ titulo: `${i + 1}. ${m.Titulo}`, situacao: i < n ? "Concluído" : (i === n ? "Próximo" : "A fazer") }));
     const listaIgual = async (p, n) => JSON.stringify(await modulosNaTela(p)) === JSON.stringify(esperado(n));
     checks.push([`detalhe lista os ${JOULE.Modulos.length} módulos, ${JOULE.Concluidos} concluído e o próximo marcado`, await ate(() => listaIgual(app, JOULE.Concluidos))]);
     if (!(await listaIgual(app, JOULE.Concluidos))) console.log(`  módulos na tela: ${JSON.stringify(await modulosNaTela(app))}`);
+    /* O InvisibleMessage do UI5 limpa o texto logo depois: um observador guarda cada anúncio */
+    await app.evaluate(() => {
+      window.__anuncios = [];
+      new MutationObserver(() => document.querySelectorAll('[id^="__invisiblemessage"]').forEach((el) => { if (el.textContent.trim()) window.__anuncios.push(el.textContent.trim()); }))
+        .observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
     await app.locator("button", { hasText: "Concluir módulo" }).click();
     checks.push(["concluir módulo marca o próximo da lista na hora", await ate(() => listaIgual(app, JOULE.Concluidos + 1))]);
+    /* O anúncio vai para a região aria-live do InvisibleMessage; o foco segue no botão (R19 de UX/UI) */
+    const anuncioEsperado = `Módulo ${JOULE.Concluidos + 1} concluído: ${JOULE.Modulos[JOULE.Concluidos].Titulo}. Próximo: ${JOULE.Modulos[JOULE.Concluidos + 1].Titulo}.`;
+    checks.push(["concluir anuncia o módulo e o próximo, com o foco no botão", await ate(() => app.evaluate((t) => window.__anuncios.includes(t), anuncioEsperado))
+      && await app.evaluate(() => document.activeElement?.closest("button")?.textContent.includes("Concluir módulo") === true)]);
     await app.reload();
     await app.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     checks.push(["progresso restaurado ao recarregar", await ate(async () => (await app.locator(".sapMPI:visible").first().innerText()).includes("50%"))]);
@@ -277,6 +287,14 @@ async function main() {
     await mob.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     await semAnimacao(mob);
     checks.push(["celular: detalhe sem rolagem horizontal (375 px)", await semRolagemLateral()]);
+    /* A 320 px, os nomes longos dos módulos quebram a linha em vez de sair com "…" (trilha 5, R19 de UX/UI) */
+    await mob.setViewportSize({ width: 320, height: 640 });
+    await mob.goto(`${BASE}/index.html#/trilha/5`);
+    await mob.locator('[id$="--modulesList"] li.sapMLIB').first().waitFor({ timeout: 60000 });
+    await semAnimacao(mob);
+    const cortados = await mob.locator('[id$="--modulesList"] .sapMSLITitleOnly, [id$="--modulesList"] .sapMSLITitle').evaluateAll((els) => els.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+    if (cortados.length) console.log(`  320 px: nomes cortados: ${cortados.join(" | ")}`);
+    checks.push(["celular: nomes dos módulos inteiros a 320 px", cortados.length === 0 && (await mob.locator('[id$="--modulesList"] .sapMSLITitleOnly, [id$="--modulesList"] .sapMSLITitle').count()) === 7]);
     await cel.close();
     /* Medição (D5): nada do GoatCounter em localhost; no "site publicado", o script carrega e o detalhe conta o evento */
     const pedidosGc = [];

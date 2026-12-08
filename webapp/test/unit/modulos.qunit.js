@@ -20,6 +20,15 @@ sap.ui.define(["com/douglas/learningportal/model/modulos"], function (modulos) {
         assert.deepEqual(situacoes(aTrilhas[0].Modulos), ["concluido", "concluido", "proximo"]);
     });
 
+    QUnit.test("anúncio de concluir e desfazer diz o módulo e o próximo", function (assert) {
+        var fnTexto = function (sChave, aArgs) { return sChave + (aArgs ? "(" + aArgs.join("|") + ")" : ""); };
+        assert.strictEqual(modulos.anuncio(aLista, 0, 1, 1, fnTexto), "moduleAnnounceDone(1|A) moduleAnnounceNext(B)");
+        assert.strictEqual(modulos.anuncio(aLista, 2, 3, 1, fnTexto), "moduleAnnounceDone(3|C) moduleAnnounceAll");
+        assert.strictEqual(modulos.anuncio(aLista, 2, 1, -1, fnTexto), "moduleAnnounceUndo(2|B)");
+        assert.strictEqual(modulos.anuncio(aLista, 3, 3, 1, fnTexto), "moduleAnnounceAll");
+        assert.strictEqual(modulos.anuncio(aLista, 0, 0, -1, fnTexto), "moduleAnnounceNone");
+    });
+
     QUnit.test("aponta módulo repetido, contagem divergente, lista ausente e concluídos fora da lista", function (assert) {
         var aErros = modulos.problemas([
             { Id: "1", ModulosCount: 2, Concluidos: 0, Modulos: [{ Titulo: "Rotas" }, { Titulo: " rotas " }] },

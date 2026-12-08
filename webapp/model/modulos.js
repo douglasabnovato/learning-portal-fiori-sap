@@ -22,6 +22,18 @@ sap.ui.define([], function () {
         });
     }
 
+    /* Texto para o leitor de tela depois de concluir ou desfazer; fnTexto é o getText do i18n */
+    function anuncio(aModulos, iAntes, iDepois, iDelta, fnTexto) {
+        if (iDepois > iAntes) {
+            var sFeito = fnTexto("moduleAnnounceDone", [iDepois, aModulos[iDepois - 1].Titulo]);
+            return sFeito + " " + (iDepois < aModulos.length ? fnTexto("moduleAnnounceNext", [aModulos[iDepois].Titulo]) : fnTexto("moduleAnnounceAll"));
+        }
+        if (iDepois < iAntes) {
+            return fnTexto("moduleAnnounceUndo", [iAntes, aModulos[iAntes - 1].Titulo]);
+        }
+        return fnTexto(iDelta > 0 ? "moduleAnnounceAll" : "moduleAnnounceNone");
+    }
+
     /* Lista os problemas dos dados: trilha sem módulos, módulo sem título ou repetido, contagem divergente, concluídos fora da lista */
     function problemas(aTrilhas) {
         var aErros = [];
@@ -51,6 +63,6 @@ sap.ui.define([], function () {
         return aErros;
     }
 
-    return { marcar: marcar, aplicar: aplicar, problemas: problemas };
+    return { marcar: marcar, aplicar: aplicar, anuncio: anuncio, problemas: problemas };
 });
 /* Fim de modulos.js */

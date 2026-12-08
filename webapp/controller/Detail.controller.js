@@ -3,10 +3,12 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/core/UIComponent",
     "sap/ui/core/routing/History",
+    "sap/ui/core/InvisibleMessage",
+    "sap/ui/core/library",
     "../model/formatter",
     "../model/progress",
     "../model/modulos"
-], function (Controller, UIComponent, History, formatter, progress, modulos) {
+], function (Controller, UIComponent, History, InvisibleMessage, coreLibrary, formatter, progress, modulos) {
     "use strict";
 
     return Controller.extend("com.douglas.learningportal.controller.Detail", {
@@ -55,9 +57,13 @@ sap.ui.define([
             var oContext = this.getView().getBindingContext();
             var oTrilha = oContext.getObject();
             var iConcluidos = progress.clamp(oTrilha.Concluidos + iDelta, oTrilha.ModulosCount);
+            var iAntes = oTrilha.Concluidos;
             oContext.getModel().setProperty("Concluidos", iConcluidos, oContext);
             oContext.getModel().setProperty("Modulos", modulos.marcar(oTrilha.Modulos, iConcluidos), oContext);
             progress.save(oTrilha.Id, iConcluidos);
+            /* O leitor de tela ouve o que mudou na lista, sem tirar o foco do botão (WCAG 4.1.3) */
+            var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+            InvisibleMessage.getInstance().announce(modulos.anuncio(oTrilha.Modulos, iAntes, iConcluidos, iDelta, oBundle.getText.bind(oBundle)), coreLibrary.InvisibleMessageMode.Polite);
         },
 
         /* Volta para a página anterior ou para a lista */

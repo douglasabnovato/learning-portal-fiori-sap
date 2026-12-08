@@ -43,9 +43,11 @@
                             <Title id="modulesTitle" text="{i18n>modulesTitle}" level="H2" />
                         </Toolbar>
                     </headerToolbar>
+                    <!-- wrapping: a 320 px os nomes longos quebram a linha, sem "…" (R19 de UX/UI) -->
                     <StandardListItem
+                        wrapping="true"
                         title="{Numero}. {Titulo}"
-                        icon="{= ${Situacao} === 'concluido' ? 'sap-icon://complete' : (${Situacao} === 'proximo' ? 'sap-icon://navigation-right-arrow' : 'sap-icon://circle-task') }"
+                        icon="{= ${Situacao} === 'concluido' ? 'sap-icon://complete' : (${Situacao} === 'proximo' ? 'sap-icon://status-in-process' : 'sap-icon://circle-task') }"
                         info="{= ${Situacao} === 'concluido' ? ${i18n>moduleDone} : (${Situacao} === 'proximo' ? ${i18n>moduleNext} : ${i18n>modulePending}) }"
                         infoState="{= ${Situacao} === 'concluido' ? 'Success' : (${Situacao} === 'proximo' ? 'Information' : 'None') }" />
                 </List>
