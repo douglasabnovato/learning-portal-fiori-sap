@@ -131,6 +131,27 @@ async function main() {
     }
     if (clsDireto.some((v) => v >= 0.1)) console.log(`  CLS do link direto de trilha: ${clsDireto.join(", ")}`);
     checks.push([`${ONDE}: link direto de trilha com CLS abaixo de 0,1 no celular lento (3 rodadas)`, clsDireto.every((v) => v < 0.1)]);
+    /* R19 UX/UI #59: com as trilhas atrasadas, o detalhe direto mostra o indicador de carregamento (e aria-busy) em vez de um
+       fundo vazio, e o tira quando os dados chegam */
+    const ctxBusy = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 } });
+    ctxBusy.setDefaultNavigationTimeout(60000);
+    await ctxBusy.route("https://gc.zgo.at/**", (r) => r.abort());
+    await ctxBusy.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
+    const pb = await ctxBusy.newPage();
+    await pb.goto(`${BASE}index.html#/trilha/4`);
+    await pb.locator('[id$="--detailPage"]').waitFor({ state: "attached", timeout: 60000 });
+    const ocupada = await ate(() => pb.evaluate(() => {
+      const pg = document.querySelector('[id$="--detailPage"]');
+      return !!pg && pg.getAttribute("aria-busy") === "true" && !!pg.querySelector(".sapUiLocalBusyIndicator");
+    }), 3000);
+    await pb.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
+    const livre = await pb.evaluate(() => {
+      const pg = document.querySelector('[id$="--detailPage"]');
+      return pg.getAttribute("aria-busy") !== "true" && !pg.querySelector(".sapUiLocalBusyIndicator");
+    });
+    await ctxBusy.close();
+    if (!ocupada || !livre) console.log(`  detalhe com as trilhas atrasadas: indicador ${ocupada}, sai com os dados ${livre}`);
+    checks.push([`${ONDE}: detalhe direto com as trilhas atrasadas mostra o carregamento e o tira com os dados`, ocupada && livre]);
   } finally {
     await browser.close();
     if (server) server.close();

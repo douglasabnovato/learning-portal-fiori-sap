@@ -34,6 +34,7 @@ sap.ui.define([
                 var aTrilhas = oModel.getProperty("/Trilhas") || [];
                 var iIndex = aTrilhas.findIndex(function (t) { return String(t.Id) === String(sId); });
                 var bFound = iIndex >= 0;
+                this.byId("detailPage").setBusy(false);
                 this.byId("notFound").setVisible(!bFound);
                 this.byId("detailContent").setVisible(bFound);
                 if (bFound) {

@@ -2,7 +2,9 @@
 <mvc:View controllerName="com.douglas.learningportal.controller.Detail"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m">
-    <Page id="detailPage" title="{i18n>detailPageTitle}" showNavButton="true" navButtonPress=".onNavBack" navButtonTooltip="{i18n>backButton}">
+    <!-- Ocupada até os dados chegarem (R19 UX/UI #59): com as trilhas atrasadas, a página ficava só com a barra e um fundo vazio,
+         sem aviso de carregamento; o indicador aparece depois de 300 ms e o controller o desliga junto com o conteúdo -->
+    <Page id="detailPage" title="{i18n>detailPageTitle}" showNavButton="true" navButtonPress=".onNavBack" navButtonTooltip="{i18n>backButton}" busy="true" busyIndicatorDelay="300">
         <content>
             <IllustratedMessage id="notFound" visible="false" illustrationType="sapIllus-PageNotFound" title="{i18n>trackNotFound}">
                 <additionalContent>
