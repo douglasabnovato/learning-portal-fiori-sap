@@ -87,7 +87,9 @@ async function main() {
     checks.push([`${ONDE}: nada vem de ui5.sap.com`, externos.length === 0]);
     /* Lista abre no topo (#50): no build, o foco automático ia para o link "Continuar" e rolava a página 446 px a 412×700,
        ou, com os dados chegando depois, para a busca (no celular, abre o teclado). O foco fica no título da página */
-    const topo = await browser.newContext({ locale: "pt-BR", viewport: { width: 412, height: 700 } });
+    /* Sem gzip, como num servidor estático simples: os dados chegam antes da 1ª pintura, o foco automático ia ao "Continuar"
+       e rolava a página. Com gzip, os dados chegavam depois e o scrollTo(0, 0) da correção ficava sem teste (R19 QA, X2) */
+    const topo = await browser.newContext({ locale: "pt-BR", viewport: { width: 412, height: 700 }, extraHTTPHeaders: { "Accept-Encoding": "identity" } });
     topo.setDefaultNavigationTimeout(60000);
     await topo.route("https://gc.zgo.at/**", (r) => r.abort());
     const pt = await topo.newPage();

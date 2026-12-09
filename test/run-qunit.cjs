@@ -322,18 +322,38 @@ async function main() {
         const cont = document.querySelector('[id$="--mainPage-cont"]');
         const h1 = document.querySelector("h1").getBoundingClientRect();
         const ativo = document.activeElement;
-        return { rolagem: cont ? cont.scrollTop : -1, h1Topo: Math.round(h1.top), h1Base: Math.round(h1.bottom), alto: innerHeight, ativo: ativo && ativo.id };
+        return { rolagem: cont ? cont.scrollTop : -1, h1Topo: Math.round(h1.top), h1Base: Math.round(h1.bottom), alto: innerHeight, ativo: ativo && ativo.id, contorno: ativo && getComputedStyle(ativo).outlineStyle };
       });
       /* O foco fica no título, e o 1º Tab vai ao "Continuar", o 1º focável da página (R19 UX/UI: com blur(), pulava para a busca) */
       await p.keyboard.press("Tab");
       r.depoisDoTab = await p.evaluate(() => document.activeElement && document.activeElement.id);
       await ctx.close();
-      const ok = r.rolagem === 0 && r.h1Topo >= 0 && r.h1Base <= r.alto && /--welcomeTitle$/.test(r.ativo || "") && /--continueLink$/.test(r.depoisDoTab || "");
+      const ok = r.rolagem === 0 && r.h1Topo >= 0 && r.h1Base <= r.alto && /--welcomeTitle$/.test(r.ativo || "") && r.contorno === "none" && /--continueLink$/.test(r.depoisDoTab || "");
       if (!ok) console.log(`  lista a ${largura} px: ${JSON.stringify(r)}`);
       return ok;
     };
     checks.push(["lista abre no topo, foco no título e 1º Tab no Continuar (375×640)", await noTopo(375, 640)]);
     checks.push(["lista abre no topo, foco no título e 1º Tab no Continuar (1280×600)", await noTopo(1280, 600)]);
+    /* O topo é só na 1ª exibição: voltar do detalhe mantém a rolagem da lista (R19 QA, X3) */
+    /* Contexto próprio: com outras páginas abertas no mesmo contexto, a página não tem o foco da janela e o focus() do NavContainer não rola */
+    const ctxVolta = await browser.newContext({ locale: "pt-BR", viewport: { width: 1280, height: 800 } });
+    ctxVolta.setDefaultNavigationTimeout(60000);
+    const volta = await ctxVolta.newPage();
+    await volta.goto(`${BASE}/index.html`);
+    await volta.waitForSelector(".sapFCard", { timeout: 60000 });
+    await semAnimacao(volta);
+    await volta.evaluate(() => { document.querySelector('[id$="--mainPage-cont"]').scrollTop = 300; });
+    await volta.evaluate(() => { window.location.hash = "#/trilha/4"; });
+    await volta.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
+    await semAnimacao(volta);
+    await volta.goBack();
+    await ate(() => volta.locator(".sapFCard").first().isVisible());
+    await semAnimacao(volta);
+    const rolagemNaVolta = await volta.evaluate(() => document.querySelector('[id$="--mainPage-cont"]').scrollTop);
+    /* Rolada a 300, a lista volta perto disso (o UI5 ajusta alguns pixels); sem a guarda do firstTime, ou com o foco preso no título, volta a 0 */
+    if (rolagemNaVolta <= 100) console.log(`  volta do detalhe: rolagem ${rolagemNaVolta}`);
+    checks.push(["volta do detalhe mantém a rolagem da lista", rolagemNaVolta > 100]);
+    await ctxVolta.close();
     /* Foco visível: no tema Horizon, o UI5 desenha o foco no ::before do .sapMFocusable (borda de 2 px).
        Confere esse desenho com foco e sem foco, e que os pixels do botão mudam */
     const fo = await a11y.newPage();
