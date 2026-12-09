@@ -38,6 +38,11 @@ sap.ui.define([
                 var bFound = iIndex >= 0;
                 this.byId("carregando").setVisible(false);
                 this.byId("loadFailed").setVisible(bFalhou);
+                if (bFalhou) {
+                    /* O leitor de tela ouve a falha sem precisar achar a mensagem na página (R19 QA #62) */
+                    var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+                    InvisibleMessage.getInstance().announce(oBundle.getText("trackLoadError") + " " + oBundle.getText("trackLoadErrorHint"), coreLibrary.InvisibleMessageMode.Polite);
+                }
                 this.byId("notFound").setVisible(!bFalhou && !bFound);
                 this.byId("detailContent").setVisible(bFound);
                 if (bFound) {
