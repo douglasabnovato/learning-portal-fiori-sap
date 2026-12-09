@@ -19,6 +19,10 @@ sap.ui.define([
         /* Escuta a rota de detalhe */
         onInit: function () {
             UIComponent.getRouterFor(this).getRoute("detail").attachPatternMatched(this._onObjectMatched, this);
+            /* Qualquer troca de rota cancela o anúncio do carregamento: saindo antes dos 300 ms, ele saía já na lista (R19 UX/UI #65) */
+            UIComponent.getRouterFor(this).attachBeforeRouteMatched(function () {
+                clearTimeout(this._iAnuncioCarregando);
+            }, this);
         },
 
         /* Entrada direta no detalhe: a faixa de abertura do index.html sai quando esta página é pintada (#39) */
@@ -30,7 +34,18 @@ sap.ui.define([
         _onObjectMatched: function (oEvent) {
             var sId = oEvent.getParameter("arguments").trilhaId;
             var oModel = this.getOwnerComponent().getModel();
+            /* Anuncia o carregamento só se ele ainda estiver na tela depois de 300 ms, o mesmo tempo da entrada visual: vindo da lista,
+               os dados já estão prontos e nada é anunciado (R19 QA #64) */
+            var oCarregando = this.byId("carregando");
+            clearTimeout(this._iAnuncioCarregando);
+            this._iAnuncioCarregando = setTimeout(function () {
+                if (oCarregando.getVisible()) {
+                    var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+                    InvisibleMessage.getInstance().announce(oBundle.getText("loadingTrack"), coreLibrary.InvisibleMessageMode.Polite);
+                }
+            }.bind(this), 300);
             oModel.dataLoaded().then(function () {
+                clearTimeout(this._iAnuncioCarregando);
                 var aTrilhas = oModel.getProperty("/Trilhas");
                 /* Sem trilhas, a falha foi do carregamento, e não do Id (#60) */
                 var bFalhou = !Array.isArray(aTrilhas);
