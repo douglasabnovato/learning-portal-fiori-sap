@@ -5,7 +5,7 @@
     xmlns:f="sap.f"
     xmlns:card="sap.f.cards"
     xmlns:core="sap.ui.core">
-    <Page id="mainPage" title="{i18n>appTitle}">
+    <Page id="mainPage" title="{i18n>appTitle}" class="sapUiContentPadding">
         <content>
             <VBox class="sapUiResponsiveContentPadding">
                 <VBox class="sapUiMediumMarginBottom">
