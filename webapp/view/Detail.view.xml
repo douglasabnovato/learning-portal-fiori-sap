@@ -2,10 +2,12 @@
 <mvc:View controllerName="com.douglas.learningportal.controller.Detail"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m">
-    <!-- Ocupada até os dados chegarem (R19 UX/UI #59): com as trilhas atrasadas, a página ficava só com a barra e um fundo vazio,
-         sem aviso de carregamento; o indicador aparece depois de 300 ms e o controller o desliga junto com o conteúdo -->
-    <Page id="detailPage" title="{i18n>detailPageTitle}" showNavButton="true" navButtonPress=".onNavBack" navButtonTooltip="{i18n>backButton}" busy="true" busyIndicatorDelay="300">
+    <Page id="detailPage" title="{i18n>detailPageTitle}" showNavButton="true" navButtonPress=".onNavBack" navButtonTooltip="{i18n>backButton}">
         <content>
+            <!-- Carregamento só na área do conteúdo, até os dados chegarem (R19 UX/UI #59): sem ele, com as trilhas atrasadas, a página
+                 ficava só com a barra e um fundo vazio; com o busy na Page inteira, a camada de bloqueio cobria também o "Voltar".
+                 O controller o esconde junto com o conteúdo -->
+            <BusyIndicator id="carregando" size="2rem" class="sapUiLargeMarginTop" width="100%" />
             <IllustratedMessage id="notFound" visible="false" illustrationType="sapIllus-PageNotFound" title="{i18n>trackNotFound}">
                 <additionalContent>
                     <Button text="{i18n>backToList}" press=".onNavBack" />
