@@ -33,9 +33,13 @@ sap.ui.define([
            que no celular abre o teclado. Na primeira vez, a página volta ao topo e o foco vai para o título (h1 com
            tabindex -1, sem rolar): o leitor de tela anuncia o título e o 1º Tab vai ao "Continuar" (R19 UX/UI; com blur(),
            o Chrome guardava o "Continuar" como ponto de partida e o 1º Tab pulava para a busca).
-           A volta do detalhe não passa por aqui (firstTime falso): a rolagem da lista fica onde estava */
+           Na volta do detalhe (firstTime falso), a lista volta à rolagem guardada na saída: sozinha, ela voltava
+           a outro ponto (a 1280 px, de 600 ou 1162 para 456; a 375 px, de 1162 para 2213), e quem voltava perdia o card (#55) */
         _onAfterShow: function (oEvent) {
             if (!oEvent.firstTime) {
+                if (this._iRolagem !== undefined) {
+                    this.byId("mainPage").scrollTo(this._iRolagem, 0);
+                }
                 return;
             }
             this.byId("mainPage").scrollTo(0, 0);
@@ -49,6 +53,11 @@ sap.ui.define([
         /* Ao sair da lista com o foco ainda no título, ele sai antes de o NavContainer guardar o foco da página:
            na volta, o NavContainer daria focus() no título sem preventScroll e levaria a lista ao topo (R19 QA, X3) */
         _soltarTitulo: function () {
+            /* Guarda a rolagem enquanto a lista está à vista (na volta, ela está escondida e a leitura daria 0) (#55) */
+            var oCont = this.byId("mainPage").getDomRef("cont");
+            if (oCont && oCont.offsetParent !== null) {
+                this._iRolagem = oCont.scrollTop;
+            }
             var oTitulo = this.byId("welcomeTitle").getDomRef();
             if (oTitulo && document.activeElement === oTitulo) {
                 oTitulo.blur();
