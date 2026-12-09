@@ -12,6 +12,13 @@
             <VBox id="carregando" alignItems="Center" class="lpCarregando sapUiLargeMarginTop">
                 <Text text="{i18n>loadingTrack}" />
             </VBox>
+            <!-- Falha ao carregar as trilhas (#60): antes, o link direto dizia "Trilha não encontrada", o que era falso -->
+            <IllustratedMessage id="loadFailed" visible="false" illustrationType="sapIllus-UnableToLoad" title="{i18n>trackLoadError}" description="{i18n>trackLoadErrorHint}">
+                <additionalContent>
+                    <Button id="retryLoad" text="{i18n>retryLoad}" type="Emphasized" press=".onRetryLoad" class="sapUiTinyMarginEnd" />
+                    <Button text="{i18n>backToList}" press=".onNavBack" />
+                </additionalContent>
+            </IllustratedMessage>
             <IllustratedMessage id="notFound" visible="false" illustrationType="sapIllus-PageNotFound" title="{i18n>trackNotFound}">
                 <additionalContent>
                     <Button text="{i18n>backToList}" press=".onNavBack" />

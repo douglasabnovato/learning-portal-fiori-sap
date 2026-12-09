@@ -189,6 +189,30 @@ async function main() {
     await ctxBusy.close();
     if (!ocupada || !semBloqueio || !livre || !voltou || !quieto || !tabVoltar) console.log(`  detalhe com as trilhas atrasadas: indicador ${ocupada}, sem bloqueio ${semBloqueio}, sai com os dados ${livre}, "Voltar" durante a espera ${voltou}, sem foco e com atraso ${quieto}, só o "Voltar" no Tab ${tabVoltar}`);
     checks.push([`${ONDE}: detalhe direto com as trilhas atrasadas mostra "Carregando a trilha", deixa o "Voltar" livre (clique e Tab) e tira o indicador com os dados`, ocupada && semBloqueio && livre && voltou && quieto && tabVoltar]);
+    /* #60: com o trilhas.json em falha, o link direto diz que não foi possível carregar (não "Trilha não encontrada"), sem o
+       carregamento preso; o "Tentar de novo" recarrega e, com a rede de volta, a trilha aparece */
+    const ctxFalha = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 } });
+    ctxFalha.setDefaultNavigationTimeout(60000);
+    await ctxFalha.route("https://gc.zgo.at/**", (r) => r.abort());
+    let falhar = true;
+    await ctxFalha.route("**/model/trilhas.json", (r) => (falhar ? r.abort() : r.continue()));
+    const pf = await ctxFalha.newPage();
+    await pf.goto(`${BASE}index.html#/trilha/4`);
+    const avisoFalha = await ate(() => pf.getByText("Não foi possível carregar a trilha.").isVisible(), 20000);
+    const estadoFalha = await pf.evaluate(() => {
+      const vis = (s) => { const e = document.querySelector(`[id$="--${s}"]`); return !!e && e.offsetParent !== null; };
+      return { naoEncontrada: vis("notFound"), carregando: vis("carregando"), conteudo: vis("detailContent") };
+    });
+    falhar = false;
+    let voltouComRede = false;
+    try {
+      await pf.getByRole("button", { name: "Tentar de novo" }).click({ timeout: 5000 });
+      voltouComRede = await ate(() => pf.locator("button", { hasText: "Concluir módulo" }).isVisible(), 30000);
+    } catch { voltouComRede = false; /* sem o botão */ }
+    await ctxFalha.close();
+    const falhaOk = avisoFalha && !estadoFalha.naoEncontrada && !estadoFalha.carregando && !estadoFalha.conteudo && voltouComRede;
+    if (!falhaOk) console.log(`  detalhe com o trilhas.json em falha: aviso ${avisoFalha}, ${JSON.stringify(estadoFalha)}, "Tentar de novo" com a rede ${voltouComRede}`);
+    checks.push([`${ONDE}: detalhe direto com as trilhas em falha avisa a falha (não "não encontrada") e o "Tentar de novo" carrega a trilha`, falhaOk]);
   } finally {
     await browser.close();
     if (server) server.close();
