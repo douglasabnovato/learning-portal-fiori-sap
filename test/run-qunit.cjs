@@ -363,36 +363,50 @@ async function main() {
     checks.push(["volta do detalhe mantém a rolagem da lista, sem o foco no título", Math.abs(rolagemNaVolta - 300) <= 5 && !/--welcomeTitle$/.test(focoNaVolta || "")]);
     await ctxVolta.close();
     /* #55: aberta pelo "Ver detalhes" de um card com a lista rolada a 1162, a volta pelo "Voltar" deixa a lista no mesmo ponto
-       (sozinha, ela ia a 456 a 1280×600) e o foco no botão do card que abriu a trilha */
-    const ctxCard = await browser.newContext({ locale: "pt-BR", viewport: { width: 1280, height: 600 } });
-    ctxCard.setDefaultNavigationTimeout(60000);
-    const pc = await ctxCard.newPage();
-    await pc.goto(`${BASE}/index.html`);
-    await pc.waitForSelector(".sapFCard", { timeout: 60000 });
-    await semAnimacao(pc);
-    await pc.evaluate(() => { document.querySelector('[id$="--mainPage-cont"]').scrollTop = 1162; });
-    const noCard = await pc.evaluate(() => {
-      const b = [...document.querySelectorAll(".sapFCard button")].filter((x) => /detalhes/i.test(x.textContent))
-        .find((x) => { const r = x.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 10; });
-      if (!b) return null;
-      const r = b.getBoundingClientRect();
-      return { id: b.id, x: r.x + r.width / 2, y: r.y + r.height / 2, rolagem: document.querySelector('[id$="--mainPage-cont"]').scrollTop };
-    });
-    let voltaCard = null;
-    if (noCard) {
-      await pc.mouse.click(noCard.x, noCard.y);
-      await pc.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
+       (sozinha, ela ia a 456 a 1280×600) e o foco no botão do card que abriu a trilha. Todo quadro visível da volta já está
+       nesse ponto: antes, a 375 px, a lista aparecia em 1157 e 2213 por ~330 ms (R19 UX/UI #57) */
+    const voltaPeloCard = async (largura, altura) => {
+      const ctxCard = await browser.newContext({ locale: "pt-BR", viewport: { width: largura, height: altura } });
+      ctxCard.setDefaultNavigationTimeout(60000);
+      const pc = await ctxCard.newPage();
+      await pc.goto(`${BASE}/index.html`);
+      await pc.waitForSelector(".sapFCard", { timeout: 60000 });
       await semAnimacao(pc);
-      await pc.locator('[id$="detailPage-navButton"]').click();
-      await ate(() => pc.locator("button", { hasText: "Concluir módulo" }).isHidden());
-      await pc.waitForTimeout(1000);
-      await semAnimacao(pc);
-      voltaCard = await pc.evaluate(() => ({ rolagem: document.querySelector('[id$="--mainPage-cont"]').scrollTop, ativo: document.activeElement && document.activeElement.id }));
-    }
-    const cardOk = !!noCard && !!voltaCard && Math.abs(voltaCard.rolagem - noCard.rolagem) <= 5 && voltaCard.ativo === noCard.id;
-    if (!cardOk) console.log(`  volta ao card: ${JSON.stringify({ noCard, voltaCard })}`);
-    checks.push(["volta do detalhe pelo card: mesma rolagem e foco no botão do card (1280×600)", cardOk]);
-    await ctxCard.close();
+      await pc.evaluate(() => { document.querySelector('[id$="--mainPage-cont"]').scrollTop = 1162; });
+      const noCard = await pc.evaluate(() => {
+        const b = [...document.querySelectorAll(".sapFCard button")].filter((x) => /detalhes/i.test(x.textContent))
+          .find((x) => { const r = x.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 10; });
+        if (!b) return null;
+        const r = b.getBoundingClientRect();
+        return { id: b.id, x: r.x + r.width / 2, y: r.y + r.height / 2, rolagem: document.querySelector('[id$="--mainPage-cont"]').scrollTop };
+      });
+      let voltaCard = null;
+      if (noCard) {
+        await pc.mouse.click(noCard.x, noCard.y);
+        await pc.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
+        await semAnimacao(pc);
+        /* Rolagem de cada quadro em que a lista está à vista, do clique no "Voltar" até 1,5 s depois */
+        await pc.evaluate(() => {
+          window.__quadros = [];
+          const c = document.querySelector('[id$="--mainPage-cont"]');
+          const t0 = performance.now();
+          const f = () => { if (c.offsetParent !== null) window.__quadros.push(c.scrollTop); if (performance.now() - t0 < 1500) requestAnimationFrame(f); };
+          requestAnimationFrame(f);
+        });
+        await pc.locator('[id$="detailPage-navButton"]').click();
+        await ate(() => pc.locator("button", { hasText: "Concluir módulo" }).isHidden());
+        await pc.waitForTimeout(1600);
+        await semAnimacao(pc);
+        voltaCard = await pc.evaluate(() => ({ rolagem: document.querySelector('[id$="--mainPage-cont"]').scrollTop, ativo: document.activeElement && document.activeElement.id,
+          fora: [...new Set(window.__quadros)].filter((v) => Math.abs(v - 1162) > 5) }));
+      }
+      await ctxCard.close();
+      const ok = !!noCard && !!voltaCard && Math.abs(voltaCard.rolagem - noCard.rolagem) <= 5 && voltaCard.ativo === noCard.id && voltaCard.fora.length === 0;
+      if (!ok) console.log(`  volta ao card a ${largura}×${altura}: ${JSON.stringify({ noCard, voltaCard })}`);
+      return ok;
+    };
+    checks.push(["volta do detalhe pelo card: mesma rolagem em todo quadro e foco no botão do card (1280×600)", await voltaPeloCard(1280, 600)]);
+    checks.push(["volta do detalhe pelo card: mesma rolagem em todo quadro e foco no botão do card (375×640)", await voltaPeloCard(375, 640)]);
     /* Foco visível: no tema Horizon, o UI5 desenha o foco no ::before do .sapMFocusable (borda de 2 px).
        Confere esse desenho com foco e sem foco, e que os pixels do botão mudam */
     const fo = await a11y.newPage();

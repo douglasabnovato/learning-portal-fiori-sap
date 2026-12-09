@@ -24,8 +24,18 @@ sap.ui.define([
             var oModel = this.getOwnerComponent().getModel();
             oModel.dataLoaded().then(this._refresh.bind(this), this._refresh.bind(this));
             UIComponent.getRouterFor(this).getRoute("master").attachPatternMatched(this._refresh, this);
-            this.getView().addEventDelegate({ onAfterShow: this._onAfterShow }, this);
+            this.getView().addEventDelegate({ onBeforeShow: this._onBeforeShow, onAfterShow: this._onAfterShow }, this);
             UIComponent.getRouterFor(this).attachBeforeRouteMatched(this._soltarTitulo, this);
+        },
+
+        /* Na volta, a lista reaparece antes de os cards se acomodarem, mais curta que o ponto guardado, e o navegador prendia
+           a rolagem no máximo do momento (a 1280 px, 456; a 375 px, 1157): a pessoa via a lista em outro ponto por ~330 ms,
+           até o AfterShow (R19 UX/UI #57). Com a altura de antes no conteúdo, a rolagem cabe e fica certa já no 1º quadro */
+        _onBeforeShow: function (oEvent) {
+            var oCont = this.byId("mainPage").getDomRef("cont");
+            if (!oEvent.firstTime && this._iAltura && oCont && oCont.firstElementChild) {
+                oCont.firstElementChild.style.minHeight = this._iAltura + "px";
+            }
         },
 
         /* Primeira abertura da lista (#50): o NavContainer põe o foco no primeiro elemento focável (o link "Continuar")
@@ -39,6 +49,10 @@ sap.ui.define([
             if (!oEvent.firstTime) {
                 if (this._iRolagem !== undefined) {
                     this.byId("mainPage").scrollTo(this._iRolagem, 0);
+                }
+                var oConteudo = this.byId("mainPage").getDomRef("cont");
+                if (oConteudo && oConteudo.firstElementChild) {
+                    oConteudo.firstElementChild.style.minHeight = "";
                 }
                 return;
             }
@@ -57,6 +71,7 @@ sap.ui.define([
             var oCont = this.byId("mainPage").getDomRef("cont");
             if (oCont && oCont.offsetParent !== null) {
                 this._iRolagem = oCont.scrollTop;
+                this._iAltura = oCont.scrollHeight;
             }
             var oTitulo = this.byId("welcomeTitle").getDomRef();
             if (oTitulo && document.activeElement === oTitulo) {
