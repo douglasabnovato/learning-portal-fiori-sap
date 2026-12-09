@@ -5,7 +5,7 @@
     xmlns:f="sap.f"
     xmlns:card="sap.f.cards"
     xmlns:core="sap.ui.core">
-    <Page id="mainPage" title="{i18n>appTitle}">
+    <Page id="mainPage" title="{i18n>appTitle}" class="sapUiContentPadding">
         <content>
             <VBox class="sapUiResponsiveContentPadding">
                 <VBox class="sapUiMediumMarginBottom">
@@ -50,9 +50,22 @@
                 <Title id="trilhasTitle" text="{i18n>trilhasHeader}" level="H2" titleStyle="H4" class="sapUiSmallMarginBottom" />
 
                 <OverflowToolbar class="sapUiSmallMarginBottom" style="Clear">
-                    <SearchField id="searchField" width="14rem" placeholder="{i18n>searchPlaceholder}" ariaLabelledBy="trilhasTitle" liveChange=".onFilter" search=".onFilter" />
-                    <Label id="statusLabel" text="{i18n>statusFilterLabel}" labelFor="statusFilter" />
+                    <!-- A busca fica sempre na barra, encolhendo até 8rem no celular; com a margem de 1rem (#51), os 14rem fixos a mandavam para o menu ⋯ a 375 e 412 px (R19 UX/UI #58) -->
+                    <SearchField id="searchField" width="100%" placeholder="{i18n>searchPlaceholder}" ariaLabelledBy="trilhasTitle" liveChange=".onFilter" search=".onFilter">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="8rem" maxWidth="14rem" />
+                        </layoutData>
+                    </SearchField>
+                    <!-- Cada rótulo vai ao menu ⋯ junto com o seu controle (grupos 1 e 2): antes, o "Status:" ficava sozinho na barra (R19 UX/UI #58) -->
+                    <Label id="statusLabel" text="{i18n>statusFilterLabel}" labelFor="statusFilter">
+                        <layoutData>
+                            <OverflowToolbarLayoutData group="1" />
+                        </layoutData>
+                    </Label>
                     <SegmentedButton id="statusFilter" ariaLabelledBy="statusLabel" selectionChange=".onFilter" selectedKey="all">
+                        <layoutData>
+                            <OverflowToolbarLayoutData group="1" />
+                        </layoutData>
                         <items>
                             <SegmentedButtonItem key="all" text="{i18n>filterAll}" />
                             <SegmentedButtonItem key="Em Andamento" text="{i18n>filterInProgress}" />
@@ -60,8 +73,15 @@
                             <SegmentedButtonItem key="Concluído" text="{i18n>filterDone}" />
                         </items>
                     </SegmentedButton>
-                    <Label id="sortLabel" text="{i18n>sortLabel}" labelFor="sortSelect" />
+                    <Label id="sortLabel" text="{i18n>sortLabel}" labelFor="sortSelect">
+                        <layoutData>
+                            <OverflowToolbarLayoutData group="2" />
+                        </layoutData>
+                    </Label>
                     <Select id="sortSelect" ariaLabelledBy="sortLabel" selectedKey="catalogo" change=".onSort">
+                        <layoutData>
+                            <OverflowToolbarLayoutData group="2" />
+                        </layoutData>
                         <items>
                             <core:Item key="catalogo" text="{i18n>sortCatalog}" />
                             <core:Item key="titulo" text="{i18n>sortTitle}" />
