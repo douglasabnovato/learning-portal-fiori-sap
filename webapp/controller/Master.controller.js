@@ -24,8 +24,18 @@ sap.ui.define([
             var oModel = this.getOwnerComponent().getModel();
             oModel.dataLoaded().then(this._refresh.bind(this), this._refresh.bind(this));
             UIComponent.getRouterFor(this).getRoute("master").attachPatternMatched(this._refresh, this);
-            this.getView().addEventDelegate({ onAfterShow: this._onAfterShow }, this);
+            this.getView().addEventDelegate({ onBeforeShow: this._onBeforeShow, onAfterShow: this._onAfterShow }, this);
             UIComponent.getRouterFor(this).attachBeforeRouteMatched(this._soltarTitulo, this);
+        },
+
+        /* Na volta, a lista reaparece antes de os cards se acomodarem, mais curta que o ponto guardado, e o navegador prendia
+           a rolagem no máximo do momento (a 1280 px, 456; a 375 px, 1157): a pessoa via a lista em outro ponto por ~330 ms,
+           até o AfterShow (R19 UX/UI #57). Com a altura de antes no conteúdo, a rolagem cabe e fica certa já no 1º quadro */
+        _onBeforeShow: function (oEvent) {
+            var oCont = this.byId("mainPage").getDomRef("cont");
+            if (!oEvent.firstTime && this._iAltura && oCont && oCont.firstElementChild) {
+                oCont.firstElementChild.style.minHeight = this._iAltura + "px";
+            }
         },
 
         /* Primeira abertura da lista (#50): o NavContainer põe o foco no primeiro elemento focável (o link "Continuar")
@@ -33,9 +43,17 @@ sap.ui.define([
            que no celular abre o teclado. Na primeira vez, a página volta ao topo e o foco vai para o título (h1 com
            tabindex -1, sem rolar): o leitor de tela anuncia o título e o 1º Tab vai ao "Continuar" (R19 UX/UI; com blur(),
            o Chrome guardava o "Continuar" como ponto de partida e o 1º Tab pulava para a busca).
-           A volta do detalhe não passa por aqui (firstTime falso): a rolagem da lista fica onde estava */
+           Na volta do detalhe (firstTime falso), a lista volta à rolagem guardada na saída: sozinha, ela voltava
+           a outro ponto (a 1280 px, de 600 ou 1162 para 456; a 375 px, de 1162 para 2213), e quem voltava perdia o card (#55) */
         _onAfterShow: function (oEvent) {
             if (!oEvent.firstTime) {
+                if (this._iRolagem !== undefined) {
+                    this.byId("mainPage").scrollTo(this._iRolagem, 0);
+                }
+                var oConteudo = this.byId("mainPage").getDomRef("cont");
+                if (oConteudo && oConteudo.firstElementChild) {
+                    oConteudo.firstElementChild.style.minHeight = "";
+                }
                 return;
             }
             this.byId("mainPage").scrollTo(0, 0);
@@ -49,6 +67,12 @@ sap.ui.define([
         /* Ao sair da lista com o foco ainda no título, ele sai antes de o NavContainer guardar o foco da página:
            na volta, o NavContainer daria focus() no título sem preventScroll e levaria a lista ao topo (R19 QA, X3) */
         _soltarTitulo: function () {
+            /* Guarda a rolagem enquanto a lista está à vista (na volta, ela está escondida e a leitura daria 0) (#55) */
+            var oCont = this.byId("mainPage").getDomRef("cont");
+            if (oCont && oCont.offsetParent !== null) {
+                this._iRolagem = oCont.scrollTop;
+                this._iAltura = oCont.scrollHeight;
+            }
             var oTitulo = this.byId("welcomeTitle").getDomRef();
             if (oTitulo && document.activeElement === oTitulo) {
                 oTitulo.blur();

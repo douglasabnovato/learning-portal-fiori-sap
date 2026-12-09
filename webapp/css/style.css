@@ -23,3 +23,9 @@
 .sapMTitle[tabindex="-1"]:focus {
     outline: none;
 }
+
+/* Na volta do detalhe, a lista não ancora a rolagem enquanto os cards se acomodam: com a ancoragem, a 375 px ela pulava
+   para 2213 antes de voltar ao ponto guardado (R19 UX/UI #57) */
+[id$="--mainPage-cont"] {
+    overflow-anchor: none;
+}
