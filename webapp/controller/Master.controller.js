@@ -29,18 +29,20 @@ sap.ui.define([
 
         /* Primeira abertura da lista (#50): o NavContainer põe o foco no primeiro elemento focável (o link "Continuar")
            e rola a página até ele; no celular, o título saía da tela. Com os dados chegando depois, o foco ia para a busca,
-           que no celular abre o teclado. Na primeira vez, o foco sai e a página volta ao topo, como num site comum.
+           que no celular abre o teclado. Na primeira vez, a página volta ao topo e o foco vai para o título (h1 com
+           tabindex -1, sem rolar): o leitor de tela anuncia o título e o 1º Tab vai ao "Continuar" (R19 UX/UI; com blur(),
+           o Chrome guardava o "Continuar" como ponto de partida e o 1º Tab pulava para a busca).
            A volta do detalhe não passa por aqui: o foco volta ao card que abriu a trilha */
         _onAfterShow: function (oEvent) {
             if (!oEvent.firstTime) {
                 return;
             }
-            var oAtivo = document.activeElement;
-            var oDom = this.getView().getDomRef();
-            if (oAtivo && oDom && oDom.contains(oAtivo)) {
-                oAtivo.blur();
-            }
             this.byId("mainPage").scrollTo(0, 0);
+            var oTitulo = this.byId("welcomeTitle").getDomRef();
+            if (oTitulo) {
+                oTitulo.setAttribute("tabindex", "-1");
+                oTitulo.focus({ preventScroll: true });
+            }
         },
 
         /* A faixa de abertura do index.html sai quando a lista é pintada, com o título do UI5 no mesmo lugar (#39) */

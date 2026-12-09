@@ -324,13 +324,16 @@ async function main() {
         const ativo = document.activeElement;
         return { rolagem: cont ? cont.scrollTop : -1, h1Topo: Math.round(h1.top), h1Base: Math.round(h1.bottom), alto: innerHeight, ativo: ativo && ativo.id };
       });
+      /* O foco fica no título, e o 1º Tab vai ao "Continuar", o 1º focável da página (R19 UX/UI: com blur(), pulava para a busca) */
+      await p.keyboard.press("Tab");
+      r.depoisDoTab = await p.evaluate(() => document.activeElement && document.activeElement.id);
       await ctx.close();
-      const ok = r.rolagem === 0 && r.h1Topo >= 0 && r.h1Base <= r.alto && !/master--/.test(r.ativo || "");
+      const ok = r.rolagem === 0 && r.h1Topo >= 0 && r.h1Base <= r.alto && /--welcomeTitle$/.test(r.ativo || "") && /--continueLink$/.test(r.depoisDoTab || "");
       if (!ok) console.log(`  lista a ${largura} px: ${JSON.stringify(r)}`);
       return ok;
     };
-    checks.push(["lista abre no topo, com o título na tela (375×640)", await noTopo(375, 640)]);
-    checks.push(["lista abre no topo, com o título na tela (1280×600)", await noTopo(1280, 600)]);
+    checks.push(["lista abre no topo, foco no título e 1º Tab no Continuar (375×640)", await noTopo(375, 640)]);
+    checks.push(["lista abre no topo, foco no título e 1º Tab no Continuar (1280×600)", await noTopo(1280, 600)]);
     /* Foco visível: no tema Horizon, o UI5 desenha o foco no ::before do .sapMFocusable (borda de 2 px).
        Confere esse desenho com foco e sem foco, e que os pixels do botão mudam */
     const fo = await a11y.newPage();
