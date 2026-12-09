@@ -280,17 +280,23 @@ async function main() {
       const m = await p.evaluate(() => {
         const x = (el) => (el ? Math.round(el.getBoundingClientRect().x) : null);
         const cards = [...document.querySelectorAll(".sapFCard")];
-        return { h1: x(document.querySelector("h1")), aviso: x(document.querySelector(".sapMMsgStrip")),
+        /* A busca fica na barra (não no menu ⋯), com pelo menos 8rem, e cada rótulo só aparece com o seu controle (R19 UX/UI #58) */
+        const naBarra = (sel) => { const e = document.querySelector(sel); return !!e && e.offsetParent !== null && !!e.closest(".sapMOTB"); };
+        const sf = document.querySelector('[id$="--searchField"]');
+        return { buscaNaBarra: naBarra('[id$="--searchField"]'), buscaLarg: sf ? Math.round(sf.getBoundingClientRect().width) : 0,
+          rotulosOk: naBarra('[id$="--statusLabel"]') === naBarra('[id$="--statusFilter"]') && naBarra('[id$="--sortLabel"]') === naBarra('[id$="--sortSelect"]'),
+          h1: x(document.querySelector("h1")), aviso: x(document.querySelector(".sapMMsgStrip")),
           cardEsq: Math.min(...cards.map(x)), cardDir: Math.round(Math.max(...cards.map((c) => c.getBoundingClientRect().right))),
           largura: document.documentElement.scrollWidth, cont: document.querySelector('[id$="--mainPage-cont"]').scrollWidth };
       });
       await ctx.close();
-      const ok = m.h1 === 16 && m.aviso === 16 && m.cardEsq >= 16 && m.cardDir <= largura - 16 && m.largura === largura && m.cont === largura;
+      const ok = m.buscaNaBarra && m.buscaLarg >= 128 && m.rotulosOk && m.h1 === 16 && m.aviso === 16 && m.cardEsq >= 16 && m.cardDir <= largura - 16 && m.largura === largura && m.cont === largura;
       if (!ok) console.log(`  margem a ${largura} px: ${JSON.stringify(m)}`);
       return ok;
     };
-    checks.push(["lista com margem de 1rem e sem rolagem horizontal a 320 px", await margem(320)]);
-    checks.push(["lista com margem de 1rem e sem rolagem horizontal a 375 px", await margem(375)]);
+    checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 320 px", await margem(320)]);
+    checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 375 px", await margem(375)]);
+    checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 412 px", await margem(412)]);
     /* Estado vazio só quando vazio (#39): com as trilhas atrasadas, a lista não mostra "Nenhuma trilha encontrada"
        nem baixa a ilustração enquanto espera; a ilustração vem quando a busca fica mesmo vazia */
     const lento = await a11y.newPage();
