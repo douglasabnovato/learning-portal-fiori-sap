@@ -6,23 +6,24 @@ O projeto simula um **portal de aprendizagem tecnológica**, permitindo visualiz
 
 ---
 
-## Estado e próximos passos (revisão de 18/11/2026)
+## Estado e próximos passos (revisão de 09/12/2026)
 
-No ar: https://douglasabnovato.github.io/learning-portal-fiori-sap/ (GitHub Pages, publicado pelo Actions; conferido em 18/11/2026).
+No ar: https://douglasabnovato.github.io/learning-portal-fiori-sap/ (GitHub Pages, publicado pelo Actions). O site ainda serve o build de 19/11/2026: a publicação falhou em 25/11 ([#46](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/46)).
 
-Critérios do MVP (N2): 10 de 12 atendidos em 18/11/2026 ([docs/MVP.md](docs/MVP.md)). Finalizado: não. O 7 não atende: o LCP móvel no site é de 8,48 s, e a meta é 2,5 s ([#39](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/39)). O 5 depende da conta do GoatCounter ([#16](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/16), responsável). Os 3 alertas do Dependabot abertos (`sigstore`, `@sigstore/core` e `minimatch`, só nas ferramentas do UI5, fora do `dist/`) estão aceitos na [ADR-06](docs/adr/0006-aceitar-alertas-de-desenvolvimento.md), por ordem do responsável ([#35](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/35)). A `main` só recebe mudanças por PR com o job `verificar` do CI verde.
+Critérios do MVP (N2): 9 de 12 atendidos em 09/12/2026 ([docs/MVP.md](docs/MVP.md)). Finalizado: não. O 7 não atende: o LCP móvel no site é de 8,48 s, e a meta é 2,5 s ([#39](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/39)); a correção do PR #49 está na sprint e espera o merge na `main` e a publicação. O 5 depende da conta do GoatCounter ([#16](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/16), responsável). O 9 voltou a "Parcial" em 09/12/2026: dos 14 alertas do Dependabot abertos, todos de desenvolvimento, 11 novos (`tar`, `minimatch` e `terser`, de 02 a 08/12) não estão na [ADR-06](docs/adr/0006-aceitar-alertas-de-desenvolvimento.md); pedem atualização ou o aceite do responsável.
 
 **O que foi feito**
+- 08 e 09/12/2026, na sprint `developer/sprint-2026-12-10` (chega ao site depois do merge na `main` e da publicação): lista de módulos no detalhe ([#20](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/20)); faixa de abertura em HTML e pacote menor ([#39](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/39), PR #49); e as correções [#50](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/50), [#51](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/51), [#52](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/52), [#53](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/53), [#55](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/55) e [#60](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/60). As telas do README entraram em 07/12 ([#44](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/44), PR #47).
 - 18/11/2026: teste do navegador sem esperas fixas ([#33](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/33)); celular em 375 px, com o título que agora quebra a linha ([#31](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/31)); `dist/` de 145 MB para 56 MB, com teste do build no subcaminho do Pages ([#30](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/30)); ESLint e OPA5 no CI ([#19](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/19)); LCP medido no site ([#15](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/15)).
 - 16/11/2026: alertas de desenvolvimento do Dependabot aceitos na [ADR-06](docs/adr/0006-aceitar-alertas-de-desenvolvimento.md) ([#35](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/35)).
 - Ciclo de 16/11/2026 (PR feature → sprint [#32](https://github.com/douglasabnovato/learning-portal-fiori-sap/pull/32)): favoritos nas trilhas ([#18](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/18)); estado vazio da busca, que nunca aparecia, corrigido; axe na lista, no detalhe e na trilha inexistente, foco visível e Esc no teste do navegador; dependências de desenvolvimento atualizadas; [docs/DEPLOY.md](docs/DEPLOY.md) refeito.
 - Ciclo de 10/11/2026 ([#28](https://github.com/douglasabnovato/learning-portal-fiori-sap/pull/28)): medição de uso sem cookie (GoatCounter), publicação no Pages travada pela variável `PAGES_VIA_ACTIONS`, meta da hipótese.
 - Antes: `main` protegida, resumo da jornada, ordenação e CI nos PRs para a `developer` ([#21](https://github.com/douglasabnovato/learning-portal-fiori-sap/pull/21)), aviso de falha e teste de teclado ([#11](https://github.com/douglasabnovato/learning-portal-fiori-sap/pull/11)), progresso salvo no navegador ([#9](https://github.com/douglasabnovato/learning-portal-fiori-sap/pull/9)).
 
-**O que queremos fazer** (as 3 issues `proximo-passo`)
+**O que queremos fazer**
 - [#39](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/39) Baixar o LCP móvel do site para até 2,5 s.
 - [#27](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/27) Validar com uma pessoa de fora, no site publicado.
-- [#20](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/20) Lista de módulos no detalhe da trilha.
+- [#46](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/46) Voltar a publicar: o **Publicar** falha no deploy desde 25/11.
 
 **Com o responsável**
 - [#16](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/16) Criar a conta do GoatCounter.
