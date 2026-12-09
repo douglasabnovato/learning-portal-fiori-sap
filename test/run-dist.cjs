@@ -133,11 +133,25 @@ async function main() {
     checks.push([`${ONDE}: link direto de trilha com CLS abaixo de 0,1 no celular lento (3 rodadas)`, clsDireto.every((v) => v < 0.1)]);
     /* R19 UX/UI #59: com as trilhas atrasadas, o detalhe direto mostra o indicador de carregamento na área do conteúdo, deixa o
        "Voltar" livre (sem camada de bloqueio; com o busy na Page, o clique não passava) e tira o indicador quando os dados chegam */
+    /* Guarda tudo o que passa pelas regiões aria-live desde o início da página: o UI5 limpa o texto do InvisibleMessage logo depois,
+       e ler a região no fim dependia do tempo (R19 QA #64) */
+    const OUVE_ANUNCIOS = () => {
+      window.__anuncios = [];
+      new MutationObserver((ms) => {
+        for (const m of ms) {
+          const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+          const r = el && el.closest("[aria-live]");
+          if (r && r.textContent.trim()) window.__anuncios.push(r.textContent.trim());
+        }
+      }).observe(document, { subtree: true, childList: true, characterData: true });
+    };
+    const anunciou = (p, texto) => p.evaluate((t) => window.__anuncios.some((a) => a.includes(t)), texto);
     const detalheAtrasado = async (opcoes = {}) => {
       const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 }, ...opcoes });
       ctx.setDefaultNavigationTimeout(60000);
       await ctx.route("https://gc.zgo.at/**", (r) => r.abort());
       await ctx.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
+      await ctx.addInitScript(OUVE_ANUNCIOS);
       const p = await ctx.newPage();
       await p.goto(`${BASE}index.html#/trilha/4`);
       await p.locator('[id$="--detailPage"]').waitFor({ state: "attached", timeout: 60000 });
@@ -181,6 +195,8 @@ async function main() {
     if (!tabVoltar) console.log(`  paradas de Tab além do "Voltar": ${paradas.join(", ")}`);
     await pb.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     const livre = !(await pb.evaluate(comIndicador));
+    /* Na espera, o leitor de tela ouviu "Carregando a trilha…" (o registro guarda o anúncio, já limpo da região) */
+    const carregandoAnunciado = await anunciou(pb, "Carregando a trilha");
     await ctxBusy.close();
     ({ ctx: ctxBusy, p: pb } = await detalheAtrasado({ reducedMotion: "reduce" }));
     await ate(() => pb.evaluate(comIndicador), 3000);
@@ -195,16 +211,32 @@ async function main() {
     checks.push([`${ONDE}: detalhe direto com as trilhas atrasadas mostra "Carregando a trilha", deixa o "Voltar" livre (clique e Tab) e tira o indicador com os dados`, ocupada && semBloqueio && livre && voltou && quieto && tabVoltar && gira && paradoReduzido]);
     /* #60: com o trilhas.json em falha, o link direto diz que não foi possível carregar (não "Trilha não encontrada"), sem o
        carregamento preso; o "Tentar de novo" recarrega e, com a rede de volta, a trilha aparece */
+    /* Vindo da lista, com os dados prontos, o carregamento não é anunciado */
+    const ctxLista = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 } });
+    ctxLista.setDefaultNavigationTimeout(60000);
+    await ctxLista.route("https://gc.zgo.at/**", (r) => r.abort());
+    await ctxLista.addInitScript(OUVE_ANUNCIOS);
+    const pl = await ctxLista.newPage();
+    await pl.goto(BASE);
+    await ate(() => pl.evaluate(() => !!document.querySelector('[id$="--mainPage"]') && /Ver detalhes/.test(document.body.innerText)), 30000);
+    await pl.evaluate(() => { location.hash = "#/trilha/4"; });
+    await pl.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 30000 });
+    await pl.waitForTimeout(800);
+    const listaQuieta = !(await anunciou(pl, "Carregando a trilha"));
+    await ctxLista.close();
+    if (!carregandoAnunciado || !listaQuieta) console.log(`  anúncio do carregamento: na espera ${carregandoAnunciado}, vindo da lista sem anúncio ${listaQuieta}`);
+    checks.push([`${ONDE}: "Carregando a trilha" é anunciado na espera do link direto, e não vindo da lista`, carregandoAnunciado && listaQuieta]);
     const ctxFalha = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 } });
     ctxFalha.setDefaultNavigationTimeout(60000);
     await ctxFalha.route("https://gc.zgo.at/**", (r) => r.abort());
     let falhar = true;
     await ctxFalha.route("**/model/trilhas.json", (r) => (falhar ? r.abort() : r.continue()));
+    await ctxFalha.addInitScript(OUVE_ANUNCIOS);
     const pf = await ctxFalha.newPage();
     await pf.goto(`${BASE}index.html#/trilha/4`);
     const avisoFalha = await ate(() => pf.getByText("Não foi possível carregar a trilha.").isVisible(), 20000);
     /* A falha é anunciada numa região aria-live (InvisibleMessage) */
-    const anunciada = await ate(() => pf.evaluate(() => [...document.querySelectorAll("[aria-live]")].some((e) => e.textContent.includes("Não foi possível carregar a trilha"))), 3000);
+    const anunciada = await ate(() => anunciou(pf, "Não foi possível carregar a trilha"), 3000);
     const estadoFalha = await pf.evaluate(() => {
       const vis = (s) => { const e = document.querySelector(`[id$="--${s}"]`); return !!e && e.offsetParent !== null; };
       return { naoEncontrada: vis("notFound"), carregando: vis("carregando"), conteudo: vis("detailContent") };
