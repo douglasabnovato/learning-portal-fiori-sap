@@ -24,6 +24,35 @@ sap.ui.define([
             var oModel = this.getOwnerComponent().getModel();
             oModel.dataLoaded().then(this._refresh.bind(this), this._refresh.bind(this));
             UIComponent.getRouterFor(this).getRoute("master").attachPatternMatched(this._refresh, this);
+            this.getView().addEventDelegate({ onAfterShow: this._onAfterShow }, this);
+            UIComponent.getRouterFor(this).attachBeforeRouteMatched(this._soltarTitulo, this);
+        },
+
+        /* Primeira abertura da lista (#50): o NavContainer põe o foco no primeiro elemento focável (o link "Continuar")
+           e rola a página até ele; no celular, o título saía da tela. Com os dados chegando depois, o foco ia para a busca,
+           que no celular abre o teclado. Na primeira vez, a página volta ao topo e o foco vai para o título (h1 com
+           tabindex -1, sem rolar): o leitor de tela anuncia o título e o 1º Tab vai ao "Continuar" (R19 UX/UI; com blur(),
+           o Chrome guardava o "Continuar" como ponto de partida e o 1º Tab pulava para a busca).
+           A volta do detalhe não passa por aqui (firstTime falso): a rolagem da lista fica onde estava */
+        _onAfterShow: function (oEvent) {
+            if (!oEvent.firstTime) {
+                return;
+            }
+            this.byId("mainPage").scrollTo(0, 0);
+            var oTitulo = this.byId("welcomeTitle").getDomRef();
+            if (oTitulo) {
+                oTitulo.setAttribute("tabindex", "-1");
+                oTitulo.focus({ preventScroll: true });
+            }
+        },
+
+        /* Ao sair da lista com o foco ainda no título, ele sai antes de o NavContainer guardar o foco da página:
+           na volta, o NavContainer daria focus() no título sem preventScroll e levaria a lista ao topo (R19 QA, X3) */
+        _soltarTitulo: function () {
+            var oTitulo = this.byId("welcomeTitle").getDomRef();
+            if (oTitulo && document.activeElement === oTitulo) {
+                oTitulo.blur();
+            }
         },
 
         /* A faixa de abertura do index.html sai quando a lista é pintada, com o título do UI5 no mesmo lugar (#39) */

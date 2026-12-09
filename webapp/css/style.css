@@ -17,3 +17,9 @@
     padding-bottom: 0.5rem;
     box-sizing: border-box;
 }
+
+/* O título da lista recebe o foco por script na abertura (tabindex -1, #50). Não é interativo: sem o contorno que o Chrome
+   desenha no foco por script, que aparecia para todo visitante como um retângulo preto (R19 UX/UI). Os controles mantêm o contorno */
+.sapMTitle[tabindex="-1"]:focus {
+    outline: none;
+}

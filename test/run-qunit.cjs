@@ -309,6 +309,59 @@ async function main() {
     checks.push(["com o UI5, a faixa sai e fica um só h1 (detalhe direto)", await semFaixa("#/trilha/4", (p) => p.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 }))]);
     checks.push(["com o UI5, a faixa sai (trilha inexistente)", await semFaixa("#/trilha/999", (p) => p.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 }), 0)]);
     checks.push(["com o UI5, a faixa sai e fica um só h1 (rota desconhecida)", await semFaixa("#/rota-que-nao-existe", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
+    /* Lista abre no topo (#50): o foco automático do primeiro quadro não rola a página; o título fica na tela a 375×640 e a 1280×600 (telas baixas, onde o link "Continuar" fica abaixo da dobra) */
+    const noTopo = async (largura, altura) => {
+      const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: largura, height: altura } });
+      ctx.setDefaultNavigationTimeout(60000);
+      const p = await ctx.newPage();
+      await p.goto(`${BASE}/index.html`);
+      await p.waitForSelector(".sapFCard", { timeout: 60000 });
+      await semAnimacao(p);
+      await p.waitForTimeout(500);
+      const r = await p.evaluate(() => {
+        const cont = document.querySelector('[id$="--mainPage-cont"]');
+        const h1 = document.querySelector("h1").getBoundingClientRect();
+        const ativo = document.activeElement;
+        return { rolagem: cont ? cont.scrollTop : -1, h1Topo: Math.round(h1.top), h1Base: Math.round(h1.bottom), alto: innerHeight, ativo: ativo && ativo.id, contorno: ativo && getComputedStyle(ativo).outlineStyle };
+      });
+      /* O foco fica no título, e o 1º Tab vai ao "Continuar", o 1º focável da página (R19 UX/UI: com blur(), pulava para a busca) */
+      await p.keyboard.press("Tab");
+      r.depoisDoTab = await p.evaluate(() => document.activeElement && document.activeElement.id);
+      await ctx.close();
+      const ok = r.rolagem === 0 && r.h1Topo >= 0 && r.h1Base <= r.alto && /--welcomeTitle$/.test(r.ativo || "") && r.contorno === "none" && /--continueLink$/.test(r.depoisDoTab || "");
+      if (!ok) console.log(`  lista a ${largura} px: ${JSON.stringify(r)}`);
+      return ok;
+    };
+    checks.push(["lista abre no topo, foco no título e 1º Tab no Continuar (375×640)", await noTopo(375, 640)]);
+    checks.push(["lista abre no topo, foco no título e 1º Tab no Continuar (1280×600)", await noTopo(1280, 600)]);
+    /* O topo é só na 1ª exibição: voltar do detalhe mantém a rolagem da lista (R19 QA, X3) */
+    /* Contexto próprio: com outras páginas abertas no mesmo contexto, a página não tem o foco da janela e o focus() do NavContainer não rola */
+    const ctxVolta = await browser.newContext({ locale: "pt-BR", viewport: { width: 1280, height: 800 } });
+    ctxVolta.setDefaultNavigationTimeout(60000);
+    const volta = await ctxVolta.newPage();
+    await volta.goto(`${BASE}/index.html`);
+    await volta.waitForSelector(".sapFCard", { timeout: 60000 });
+    await semAnimacao(volta);
+    await volta.evaluate(() => { document.querySelector('[id$="--mainPage-cont"]').scrollTop = 300; });
+    /* Quem não mexeu no teclado sai da lista com o foco no título da abertura; uma repintura às vezes o tira antes, então o teste o garante */
+    await volta.evaluate(() => document.querySelector('[id$="--welcomeTitle"]').focus({ preventScroll: true }));
+    await volta.evaluate(() => { window.location.hash = "#/trilha/4"; });
+    await volta.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
+    await semAnimacao(volta);
+    await volta.goBack();
+    await ate(() => volta.locator(".sapFCard").first().isVisible());
+    /* O NavContainer devolve o foco guardado da lista só no fim da transição: ler antes disso deixava o defeito passar (R19 QA, mutante S) */
+    await ate(() => volta.locator("button", { hasText: "Concluir módulo" }).isHidden());
+    await volta.waitForTimeout(1000);
+    await semAnimacao(volta);
+    const rolagemNaVolta = await volta.evaluate(() => document.querySelector('[id$="--mainPage-cont"]').scrollTop);
+    /* O foco não volta ao título: se voltasse, o focus() do NavContainer levaria a lista ao topo nos navegadores que rolam no foco.
+       Conferir o foco, além da rolagem, pega o defeito também onde o headless não rola (R19 QA, mutante S) */
+    const focoNaVolta = await volta.evaluate(() => document.activeElement && document.activeElement.id);
+    /* Rolada a 300, a lista volta perto disso (o UI5 ajusta alguns pixels); sem a guarda do firstTime, ou com o foco preso no título, volta a 0 */
+    if (rolagemNaVolta <= 100 || /--welcomeTitle$/.test(focoNaVolta || "")) console.log(`  volta do detalhe: rolagem ${rolagemNaVolta}, foco ${focoNaVolta}`);
+    checks.push(["volta do detalhe mantém a rolagem da lista, sem o foco no título", rolagemNaVolta > 100 && !/--welcomeTitle$/.test(focoNaVolta || "")]);
+    await ctxVolta.close();
     /* Foco visível: no tema Horizon, o UI5 desenha o foco no ::before do .sapMFocusable (borda de 2 px).
        Confere esse desenho com foco e sem foco, e que os pixels do botão mudam */
     const fo = await a11y.newPage();
