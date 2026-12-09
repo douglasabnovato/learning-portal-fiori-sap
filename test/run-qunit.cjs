@@ -1,6 +1,7 @@
 /* Executor de testes: sobe o "ui5 serve", roda o QUnit e as checagens do app no Chromium headless (lista, resumo, ordenação, busca, detalhe, 404, progresso, favoritos, teclado, foco, Esc, falhas, medição, axe e celular em 375 px) e o OPA5 do fluxo principal */
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
+const net = require("node:net");
 const path = require("node:path");
 const { chromium } = require("playwright");
 const AxeBuilder = require("@axe-core/playwright").default;
@@ -43,9 +44,35 @@ async function waitServer(timeoutMs = 90000) {
   throw new Error("ui5 serve não respondeu a tempo");
 }
 
+/* A porta aceita conexão? (algum servidor, deste clone ou de outro, já escuta nela) */
+function portaOcupada() {
+  return new Promise((resolve) => {
+    const s = net.connect({ host: "127.0.0.1", port: PORT });
+    s.once("connect", () => { s.destroy(); resolve(true); });
+    s.once("error", () => resolve(false));
+  });
+}
+
+/* Encerra o ui5 serve e espera o processo sair. Sem shell, o filho é o próprio servidor: o kill() não deixa órfão (#53) */
+function encerrar(server) {
+  return new Promise((resolve) => {
+    if (server.exitCode !== null || server.signalCode !== null) { resolve(); return; }
+    const prazo = setTimeout(resolve, 10000);
+    server.once("exit", () => { clearTimeout(prazo); resolve(); });
+    server.kill();
+  });
+}
+
 /* Roda tudo e devolve o código de saída */
 async function main() {
-  const server = spawn(process.platform === "win32" ? "npx.cmd" : "npx", ["ui5", "serve", "--port", String(PORT)], { stdio: "ignore", shell: process.platform === "win32" });
+  /* Com a porta ocupada, o teste rodaria contra o servidor que já está lá, talvez de outro clone, e daria verde falso (#53) */
+  if (await portaOcupada()) {
+    console.error(`FALHA a porta ${PORT} já está em uso (talvez um ui5 serve de outro clone). Use TEST_PORT=<porta livre> npm test`);
+    return 1;
+  }
+  /* O ui5 do próprio clone, pelo node, sem npx e sem shell: no Windows, o shell criava um neto que o kill() não alcançava (#53) */
+  const ui5 = path.join(__dirname, "..", "node_modules", "@ui5", "cli", "bin", "ui5.cjs");
+  const server = spawn(process.execPath, [ui5, "serve", "--port", String(PORT)], { cwd: path.join(__dirname, ".."), stdio: "ignore" });
   let failures = 0;
   /* portal.test aponta para o servidor local e faz o papel do site publicado no teste da medição */
   const browser = await chromium.launch({ args: ["--host-resolver-rules=MAP portal.test 127.0.0.1"], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
@@ -477,8 +504,12 @@ async function main() {
     for (const [name, ok] of checks) { console.log(`${ok ? "ok  " : "FALHA"} ${name}`); if (!ok) failures += 1; }
   } finally {
     await browser.close();
-    server.kill();
+    await encerrar(server);
   }
+  /* Regressão do #53: depois do teste, a porta fica livre (nenhum ui5 serve sobrando) */
+  const livre = !(await portaOcupada());
+  console.log(`${livre ? "ok  " : "FALHA"} ui5 serve encerrado e porta ${PORT} livre no fim`);
+  if (!livre) failures += 1;
   return failures ? 1 : 0;
 }
 
