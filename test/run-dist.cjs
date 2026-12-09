@@ -146,11 +146,11 @@ async function main() {
       }).observe(document, { subtree: true, childList: true, characterData: true });
     };
     const anunciou = (p, texto) => p.evaluate((t) => window.__anuncios.some((a) => a.includes(t)), texto);
-    const detalheAtrasado = async (opcoes = {}) => {
+    const detalheAtrasado = async (opcoes = {}, atrasoMs = 4000) => {
       const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 }, ...opcoes });
       ctx.setDefaultNavigationTimeout(60000);
       await ctx.route("https://gc.zgo.at/**", (r) => r.abort());
-      await ctx.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
+      await ctx.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, atrasoMs)); await r.continue(); });
       await ctx.addInitScript(OUVE_ANUNCIOS);
       const p = await ctx.newPage();
       await p.goto(`${BASE}index.html#/trilha/4`);
@@ -230,8 +230,14 @@ async function main() {
     await ps.waitForTimeout(1000);
     const saidaQuieta = !(await anunciou(ps, "Carregando a trilha"));
     await ctxSai.close();
-    if (!carregandoAnunciado || !listaQuieta || !saidaQuieta) console.log(`  anúncio do carregamento: na espera ${carregandoAnunciado}, vindo da lista sem anúncio ${listaQuieta}, saindo antes dos 300 ms sem anúncio ${saidaQuieta}`);
-    checks.push([`${ONDE}: "Carregando a trilha" é anunciado na espera do link direto, e não vindo da lista nem depois de sair`, carregandoAnunciado && listaQuieta && saidaQuieta]);
+    /* Carga curta (trilhas.json com 150 ms de atraso, dados antes dos 300 ms): nada é anunciado (R19 QA #65, A2) */
+    const { ctx: ctxCurta, p: pc } = await detalheAtrasado({}, 150);
+    await pc.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 30000 });
+    await pc.waitForTimeout(800);
+    const curtaQuieta = !(await anunciou(pc, "Carregando a trilha"));
+    await ctxCurta.close();
+    if (!carregandoAnunciado || !listaQuieta || !saidaQuieta || !curtaQuieta) console.log(`  anúncio do carregamento: na espera ${carregandoAnunciado}, vindo da lista sem anúncio ${listaQuieta}, saindo antes dos 300 ms sem anúncio ${saidaQuieta}, carga curta sem anúncio ${curtaQuieta}`);
+    checks.push([`${ONDE}: "Carregando a trilha" é anunciado na espera do link direto, e não vindo da lista, numa carga curta nem depois de sair`, carregandoAnunciado && listaQuieta && saidaQuieta && curtaQuieta]);
     const ctxFalha = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 } });
     ctxFalha.setDefaultNavigationTimeout(60000);
     await ctxFalha.route("https://gc.zgo.at/**", (r) => r.abort());
