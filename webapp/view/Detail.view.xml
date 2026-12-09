@@ -4,12 +4,18 @@
     xmlns="sap.m">
     <Page id="detailPage" title="{i18n>detailPageTitle}" showNavButton="true" navButtonPress=".onNavBack" navButtonTooltip="{i18n>backButton}">
         <content>
+            <!-- Carregamento só na área do conteúdo, até os dados chegarem (R19 UX/UI #59): sem ele, com as trilhas atrasadas, a página
+                 ficava só com a barra e um fundo vazio; com o busy na Page inteira, a camada de bloqueio cobria também o "Voltar".
+                 O controller o esconde junto com o conteúdo -->
+            <BusyIndicator id="carregando" size="2rem" class="sapUiLargeMarginTop" width="100%" />
             <IllustratedMessage id="notFound" visible="false" illustrationType="sapIllus-PageNotFound" title="{i18n>trackNotFound}">
                 <additionalContent>
                     <Button text="{i18n>backToList}" press=".onNavBack" />
                 </additionalContent>
             </IllustratedMessage>
-            <VBox id="detailContent">
+            <!-- Escondido até os dados chegarem (o controller o mostra): vazio, o cabeçalho crescia com os dados e o link direto
+                 de trilha tinha CLS de até 0,30 no celular lento (#52) -->
+            <VBox id="detailContent" visible="false">
                 <ObjectHeader title="{Titulo}" number="{Horas}" numberUnit="{i18n>hoursUnit}" class="sapUiResponsiveMargin sapUiMediumMarginTop" titleLevel="H1">
                     <statuses>
                         <ObjectStatus text="{ parts: ['Concluidos', 'ModulosCount'], formatter: '.formatter.status' }" state="{ parts: ['Concluidos', 'ModulosCount'], formatter: '.formatter.estado' }" />

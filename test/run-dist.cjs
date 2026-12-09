@@ -104,6 +104,73 @@ async function main() {
     await topo.close();
     if (noTopo.rolagem !== 0 || noTopo.h1 < 0 || !/--welcomeTitle$/.test(noTopo.ativo || "")) console.log(`  lista a 412×700: ${JSON.stringify(noTopo)}`);
     checks.push([`${ONDE}: lista abre no topo, com o foco no título (412×700)`, noTopo.rolagem === 0 && noTopo.h1 >= 0 && /--welcomeTitle$/.test(noTopo.ativo || "")]);
+    /* #52: link direto de trilha num celular lento (rede de 1,6 Mb/s com 150 ms, CPU 4×): CLS abaixo de 0,1.
+       Com o detalhe pintado antes dos dados, o cabeçalho crescia e o CLS chegava a 0,13–0,30, mas só quando as trilhas
+       chegavam depois da 1ª pintura (2 de 3 rodadas). Nas 2 primeiras rodadas, o trilhas.json atrasa 2 s, para o caso
+       acontecer sempre; a 3ª fica só com a rede e a CPU lentas */
+    const clsDireto = [];
+    for (let i = 0; i < 3; i++) {
+      const ctxCls = await browser.newContext({ locale: "pt-BR", viewport: { width: 412, height: 823 } });
+      ctxCls.setDefaultNavigationTimeout(120000);
+      await ctxCls.route("https://gc.zgo.at/**", (r) => r.abort());
+      if (i < 2) await ctxCls.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, 2000)); await r.continue(); });
+      const pc = await ctxCls.newPage();
+      const cdp = await ctxCls.newCDPSession(pc);
+      await cdp.send("Network.enable");
+      await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      await pc.addInitScript(() => {
+        window.__cls = 0;
+        new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+      });
+      await pc.goto(`${BASE}index.html#/trilha/4`);
+      await pc.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 120000 });
+      await pc.waitForTimeout(2000);
+      clsDireto.push(Number((await pc.evaluate(() => window.__cls)).toFixed(4)));
+      await ctxCls.close();
+    }
+    if (clsDireto.some((v) => v >= 0.1)) console.log(`  CLS do link direto de trilha: ${clsDireto.join(", ")}`);
+    checks.push([`${ONDE}: link direto de trilha com CLS abaixo de 0,1 no celular lento (3 rodadas)`, clsDireto.every((v) => v < 0.1)]);
+    /* R19 UX/UI #59: com as trilhas atrasadas, o detalhe direto mostra o indicador de carregamento na área do conteúdo, deixa o
+       "Voltar" livre (sem camada de bloqueio; com o busy na Page, o clique não passava) e tira o indicador quando os dados chegam */
+    const detalheAtrasado = async () => {
+      const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 } });
+      ctx.setDefaultNavigationTimeout(60000);
+      await ctx.route("https://gc.zgo.at/**", (r) => r.abort());
+      await ctx.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
+      const p = await ctx.newPage();
+      await p.goto(`${BASE}index.html#/trilha/4`);
+      await p.locator('[id$="--detailPage"]').waitFor({ state: "attached", timeout: 60000 });
+      return { ctx, p };
+    };
+    const comIndicador = () => {
+      const b = document.querySelector('[id$="--carregando"]');
+      return !!b && b.offsetParent !== null && b.getAttribute("aria-busy") === "true" && !!b.querySelector('[role="progressbar"]');
+    };
+    /* O "Voltar" é o elemento de cima no próprio ponto: com o busy na Page, a camada de bloqueio ficava por cima dele */
+    const voltarLivre = () => {
+      const v = document.querySelector('[id$="--detailPage-navButton"]');
+      if (!v) return false;
+      const r = v.getBoundingClientRect();
+      return v.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    };
+    let { ctx: ctxBusy, p: pb } = await detalheAtrasado();
+    const ocupada = await ate(() => pb.evaluate(comIndicador), 3000);
+    await pb.waitForTimeout(500);
+    const semBloqueio = await pb.evaluate(voltarLivre);
+    await pb.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
+    const livre = !(await pb.evaluate(comIndicador));
+    await ctxBusy.close();
+    ({ ctx: ctxBusy, p: pb } = await detalheAtrasado());
+    await ate(() => pb.evaluate(comIndicador), 3000);
+    let voltou = false;
+    try {
+      await pb.locator('[id$="--detailPage-navButton"]').click({ timeout: 1500 });
+      voltou = await ate(() => pb.evaluate(() => !location.hash.includes("trilha")), 3000);
+    } catch { voltou = false; /* o clique não passou */ }
+    await ctxBusy.close();
+    if (!ocupada || !semBloqueio || !livre || !voltou) console.log(`  detalhe com as trilhas atrasadas: indicador ${ocupada}, sem bloqueio ${semBloqueio}, sai com os dados ${livre}, "Voltar" durante a espera ${voltou}`);
+    checks.push([`${ONDE}: detalhe direto com as trilhas atrasadas mostra o carregamento, deixa o "Voltar" livre e tira o indicador com os dados`, ocupada && semBloqueio && livre && voltou]);
   } finally {
     await browser.close();
     if (server) server.close();
