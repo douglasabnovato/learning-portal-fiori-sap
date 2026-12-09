@@ -397,11 +397,13 @@ async function main() {
         await ate(() => pc.locator("button", { hasText: "Concluir módulo" }).isHidden());
         await pc.waitForTimeout(1600);
         await semAnimacao(pc);
+        /* A altura reservada na volta sai no AfterShow: presa, a lista vazia de uma busca ficaria com a altura de antes (R19 QA #57, W3) */
         voltaCard = await pc.evaluate(() => ({ rolagem: document.querySelector('[id$="--mainPage-cont"]').scrollTop, ativo: document.activeElement && document.activeElement.id,
+          alturaReservada: document.querySelector('[id$="--mainPage-cont"]').firstElementChild.style.minHeight,
           fora: [...new Set(window.__quadros)].filter((v) => Math.abs(v - 1162) > 5) }));
       }
       await ctxCard.close();
-      const ok = !!noCard && !!voltaCard && Math.abs(voltaCard.rolagem - noCard.rolagem) <= 5 && voltaCard.ativo === noCard.id && voltaCard.fora.length === 0;
+      const ok = !!noCard && !!voltaCard && Math.abs(voltaCard.rolagem - noCard.rolagem) <= 5 && voltaCard.ativo === noCard.id && voltaCard.fora.length === 0 && voltaCard.alturaReservada === "";
       if (!ok) console.log(`  volta ao card a ${largura}×${altura}: ${JSON.stringify({ noCard, voltaCard })}`);
       return ok;
     };
