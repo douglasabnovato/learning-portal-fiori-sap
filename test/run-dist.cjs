@@ -133,8 +133,8 @@ async function main() {
     checks.push([`${ONDE}: link direto de trilha com CLS abaixo de 0,1 no celular lento (3 rodadas)`, clsDireto.every((v) => v < 0.1)]);
     /* R19 UX/UI #59: com as trilhas atrasadas, o detalhe direto mostra o indicador de carregamento na área do conteúdo, deixa o
        "Voltar" livre (sem camada de bloqueio; com o busy na Page, o clique não passava) e tira o indicador quando os dados chegam */
-    const detalheAtrasado = async () => {
-      const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 } });
+    const detalheAtrasado = async (opcoes = {}) => {
+      const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 }, ...opcoes });
       ctx.setDefaultNavigationTimeout(60000);
       await ctx.route("https://gc.zgo.at/**", (r) => r.abort());
       await ctx.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
@@ -164,6 +164,9 @@ async function main() {
     await pb.waitForTimeout(500);
     const semBloqueio = await pb.evaluate(voltarLivre);
     const quieto = await pb.evaluate(carregandoQuieto);
+    /* O círculo gira; com movimento reduzido, fica parado (R19 QA #62, V3) */
+    const giro = () => getComputedStyle(document.querySelector('[id$="--carregando"]'), "::before").animationName;
+    const gira = (await pb.evaluate(giro)) === "lpCarregandoGira";
     /* Na espera, o "Voltar" é a única parada de Tab: a volta do Tab a partir dele não passa por nenhum outro elemento
        (com o sap.m.BusyIndicator, passava por 3: dois spans e o "Ocupado") */
     await pb.locator('[id$="--detailPage-navButton"]').focus();
@@ -179,16 +182,43 @@ async function main() {
     await pb.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     const livre = !(await pb.evaluate(comIndicador));
     await ctxBusy.close();
-    ({ ctx: ctxBusy, p: pb } = await detalheAtrasado());
+    ({ ctx: ctxBusy, p: pb } = await detalheAtrasado({ reducedMotion: "reduce" }));
     await ate(() => pb.evaluate(comIndicador), 3000);
+    const paradoReduzido = (await pb.evaluate(giro)) === "none";
     let voltou = false;
     try {
       await pb.locator('[id$="--detailPage-navButton"]').click({ timeout: 1500 });
       voltou = await ate(() => pb.evaluate(() => !location.hash.includes("trilha")), 3000);
     } catch { voltou = false; /* o clique não passou */ }
     await ctxBusy.close();
-    if (!ocupada || !semBloqueio || !livre || !voltou || !quieto || !tabVoltar) console.log(`  detalhe com as trilhas atrasadas: indicador ${ocupada}, sem bloqueio ${semBloqueio}, sai com os dados ${livre}, "Voltar" durante a espera ${voltou}, sem foco e com atraso ${quieto}, só o "Voltar" no Tab ${tabVoltar}`);
-    checks.push([`${ONDE}: detalhe direto com as trilhas atrasadas mostra "Carregando a trilha", deixa o "Voltar" livre (clique e Tab) e tira o indicador com os dados`, ocupada && semBloqueio && livre && voltou && quieto && tabVoltar]);
+    if (!ocupada || !semBloqueio || !livre || !voltou || !quieto || !tabVoltar || !gira || !paradoReduzido) console.log(`  detalhe com as trilhas atrasadas: indicador ${ocupada}, sem bloqueio ${semBloqueio}, sai com os dados ${livre}, "Voltar" durante a espera ${voltou}, sem foco e com atraso ${quieto}, só o "Voltar" no Tab ${tabVoltar}, gira ${gira}, parado com movimento reduzido ${paradoReduzido}`);
+    checks.push([`${ONDE}: detalhe direto com as trilhas atrasadas mostra "Carregando a trilha", deixa o "Voltar" livre (clique e Tab) e tira o indicador com os dados`, ocupada && semBloqueio && livre && voltou && quieto && tabVoltar && gira && paradoReduzido]);
+    /* #60: com o trilhas.json em falha, o link direto diz que não foi possível carregar (não "Trilha não encontrada"), sem o
+       carregamento preso; o "Tentar de novo" recarrega e, com a rede de volta, a trilha aparece */
+    const ctxFalha = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 } });
+    ctxFalha.setDefaultNavigationTimeout(60000);
+    await ctxFalha.route("https://gc.zgo.at/**", (r) => r.abort());
+    let falhar = true;
+    await ctxFalha.route("**/model/trilhas.json", (r) => (falhar ? r.abort() : r.continue()));
+    const pf = await ctxFalha.newPage();
+    await pf.goto(`${BASE}index.html#/trilha/4`);
+    const avisoFalha = await ate(() => pf.getByText("Não foi possível carregar a trilha.").isVisible(), 20000);
+    /* A falha é anunciada numa região aria-live (InvisibleMessage) */
+    const anunciada = await ate(() => pf.evaluate(() => [...document.querySelectorAll("[aria-live]")].some((e) => e.textContent.includes("Não foi possível carregar a trilha"))), 3000);
+    const estadoFalha = await pf.evaluate(() => {
+      const vis = (s) => { const e = document.querySelector(`[id$="--${s}"]`); return !!e && e.offsetParent !== null; };
+      return { naoEncontrada: vis("notFound"), carregando: vis("carregando"), conteudo: vis("detailContent") };
+    });
+    falhar = false;
+    let voltouComRede = false;
+    try {
+      await pf.getByRole("button", { name: "Tentar de novo" }).click({ timeout: 5000 });
+      voltouComRede = await ate(() => pf.locator("button", { hasText: "Concluir módulo" }).isVisible(), 30000);
+    } catch { voltouComRede = false; /* sem o botão */ }
+    await ctxFalha.close();
+    const falhaOk = avisoFalha && anunciada && !estadoFalha.naoEncontrada && !estadoFalha.carregando && !estadoFalha.conteudo && voltouComRede;
+    if (!falhaOk) console.log(`  detalhe com o trilhas.json em falha: aviso ${avisoFalha}, anunciada ${anunciada}, ${JSON.stringify(estadoFalha)}, "Tentar de novo" com a rede ${voltouComRede}`);
+    checks.push([`${ONDE}: detalhe direto com as trilhas em falha avisa a falha (não "não encontrada") e o "Tentar de novo" carrega a trilha`, falhaOk]);
   } finally {
     await browser.close();
     if (server) server.close();

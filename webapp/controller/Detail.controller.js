@@ -31,11 +31,19 @@ sap.ui.define([
             var sId = oEvent.getParameter("arguments").trilhaId;
             var oModel = this.getOwnerComponent().getModel();
             oModel.dataLoaded().then(function () {
-                var aTrilhas = oModel.getProperty("/Trilhas") || [];
-                var iIndex = aTrilhas.findIndex(function (t) { return String(t.Id) === String(sId); });
+                var aTrilhas = oModel.getProperty("/Trilhas");
+                /* Sem trilhas, a falha foi do carregamento, e não do Id (#60) */
+                var bFalhou = !Array.isArray(aTrilhas);
+                var iIndex = bFalhou ? -1 : aTrilhas.findIndex(function (t) { return String(t.Id) === String(sId); });
                 var bFound = iIndex >= 0;
                 this.byId("carregando").setVisible(false);
-                this.byId("notFound").setVisible(!bFound);
+                this.byId("loadFailed").setVisible(bFalhou);
+                if (bFalhou) {
+                    /* O leitor de tela ouve a falha sem precisar achar a mensagem na página (R19 QA #62) */
+                    var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+                    InvisibleMessage.getInstance().announce(oBundle.getText("trackLoadError") + " " + oBundle.getText("trackLoadErrorHint"), coreLibrary.InvisibleMessageMode.Polite);
+                }
+                this.byId("notFound").setVisible(!bFalhou && !bFound);
                 this.byId("detailContent").setVisible(bFound);
                 if (bFound) {
                     this.getView().bindElement({ path: "/Trilhas/" + iIndex });
@@ -47,6 +55,11 @@ sap.ui.define([
                     this.getView().unbindElement();
                 }
             }.bind(this));
+        },
+
+        /* Tenta de novo depois de uma falha de carregamento: recarrega a página no mesmo link (#60) */
+        onRetryLoad: function () {
+            window.location.reload();
         },
 
         /* Marca mais um módulo como concluído */
