@@ -324,6 +324,8 @@ async function main() {
     checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 320 px", await margem(320)]);
     checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 375 px", await margem(375)]);
     checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 412 px", await margem(412)]);
+    /* A 900–1024 px, o "Ordenar:" ficava sozinho na barra sem o grupo 2 (reconferência de QA do #58, B3) */
+    checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 1024 px", await margem(1024)]);
     /* Estado vazio só quando vazio (#39): com as trilhas atrasadas, a lista não mostra "Nenhuma trilha encontrada"
        nem baixa a ilustração enquanto espera; a ilustração vem quando a busca fica mesmo vazia */
     const lento = await a11y.newPage();
