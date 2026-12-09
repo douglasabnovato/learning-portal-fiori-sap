@@ -145,7 +145,12 @@ async function main() {
     };
     const comIndicador = () => {
       const b = document.querySelector('[id$="--carregando"]');
-      return !!b && b.offsetParent !== null && b.getAttribute("aria-busy") === "true" && !!b.querySelector('[role="progressbar"]');
+      return !!b && b.offsetParent !== null && b.textContent.includes("Carregando a trilha") && getComputedStyle(b).opacity === "1";
+    };
+    /* Sem paradas de Tab no carregamento (o sap.m.BusyIndicator tinha 3), e a entrada atrasada em 300 ms (sem o piscar vindo da lista) */
+    const carregandoQuieto = () => {
+      const b = document.querySelector('[id$="--carregando"]');
+      return !!b && !b.matches("[tabindex]") && !b.querySelector("[tabindex]") && getComputedStyle(b).animationDelay === "0.3s";
     };
     /* O "Voltar" é o elemento de cima no próprio ponto: com o busy na Page, a camada de bloqueio ficava por cima dele */
     const voltarLivre = () => {
@@ -158,6 +163,19 @@ async function main() {
     const ocupada = await ate(() => pb.evaluate(comIndicador), 3000);
     await pb.waitForTimeout(500);
     const semBloqueio = await pb.evaluate(voltarLivre);
+    const quieto = await pb.evaluate(carregandoQuieto);
+    /* Na espera, o "Voltar" é a única parada de Tab: a volta do Tab a partir dele não passa por nenhum outro elemento
+       (com o sap.m.BusyIndicator, passava por 3: dois spans e o "Ocupado") */
+    await pb.locator('[id$="--detailPage-navButton"]').focus();
+    const paradas = [];
+    for (let i = 0; i < 5; i++) {
+      await pb.keyboard.press("Tab");
+      const a = await pb.evaluate(() => { const e = document.activeElement; return !e || e === document.body ? "body" : e.closest('[id$="--detailPage-navButton"]') ? "voltar" : e.id || e.className; });
+      if (a === "voltar") break;
+      if (a !== "body") paradas.push(a);
+    }
+    const tabVoltar = paradas.length === 0;
+    if (!tabVoltar) console.log(`  paradas de Tab além do "Voltar": ${paradas.join(", ")}`);
     await pb.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     const livre = !(await pb.evaluate(comIndicador));
     await ctxBusy.close();
@@ -169,8 +187,8 @@ async function main() {
       voltou = await ate(() => pb.evaluate(() => !location.hash.includes("trilha")), 3000);
     } catch { voltou = false; /* o clique não passou */ }
     await ctxBusy.close();
-    if (!ocupada || !semBloqueio || !livre || !voltou) console.log(`  detalhe com as trilhas atrasadas: indicador ${ocupada}, sem bloqueio ${semBloqueio}, sai com os dados ${livre}, "Voltar" durante a espera ${voltou}`);
-    checks.push([`${ONDE}: detalhe direto com as trilhas atrasadas mostra o carregamento, deixa o "Voltar" livre e tira o indicador com os dados`, ocupada && semBloqueio && livre && voltou]);
+    if (!ocupada || !semBloqueio || !livre || !voltou || !quieto || !tabVoltar) console.log(`  detalhe com as trilhas atrasadas: indicador ${ocupada}, sem bloqueio ${semBloqueio}, sai com os dados ${livre}, "Voltar" durante a espera ${voltou}, sem foco e com atraso ${quieto}, só o "Voltar" no Tab ${tabVoltar}`);
+    checks.push([`${ONDE}: detalhe direto com as trilhas atrasadas mostra "Carregando a trilha", deixa o "Voltar" livre (clique e Tab) e tira o indicador com os dados`, ocupada && semBloqueio && livre && voltou && quieto && tabVoltar]);
   } finally {
     await browser.close();
     if (server) server.close();
