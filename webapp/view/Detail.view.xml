@@ -9,7 +9,9 @@
                     <Button text="{i18n>backToList}" press=".onNavBack" />
                 </additionalContent>
             </IllustratedMessage>
-            <VBox id="detailContent">
+            <!-- Escondido até os dados chegarem (o controller o mostra): vazio, o cabeçalho crescia com os dados e o link direto
+                 de trilha tinha CLS de até 0,30 no celular lento (#52) -->
+            <VBox id="detailContent" visible="false">
                 <ObjectHeader title="{Titulo}" number="{Horas}" numberUnit="{i18n>hoursUnit}" class="sapUiResponsiveMargin sapUiMediumMarginTop" titleLevel="H1">
                     <statuses>
                         <ObjectStatus text="{ parts: ['Concluidos', 'ModulosCount'], formatter: '.formatter.status' }" state="{ parts: ['Concluidos', 'ModulosCount'], formatter: '.formatter.estado' }" />

@@ -104,6 +104,33 @@ async function main() {
     await topo.close();
     if (noTopo.rolagem !== 0 || noTopo.h1 < 0 || !/--welcomeTitle$/.test(noTopo.ativo || "")) console.log(`  lista a 412×700: ${JSON.stringify(noTopo)}`);
     checks.push([`${ONDE}: lista abre no topo, com o foco no título (412×700)`, noTopo.rolagem === 0 && noTopo.h1 >= 0 && /--welcomeTitle$/.test(noTopo.ativo || "")]);
+    /* #52: link direto de trilha num celular lento (rede de 1,6 Mb/s com 150 ms, CPU 4×): CLS abaixo de 0,1.
+       Com o detalhe pintado antes dos dados, o cabeçalho crescia e o CLS chegava a 0,13–0,30, mas só quando as trilhas
+       chegavam depois da 1ª pintura (2 de 3 rodadas). Nas 2 primeiras rodadas, o trilhas.json atrasa 2 s, para o caso
+       acontecer sempre; a 3ª fica só com a rede e a CPU lentas */
+    const clsDireto = [];
+    for (let i = 0; i < 3; i++) {
+      const ctxCls = await browser.newContext({ locale: "pt-BR", viewport: { width: 412, height: 823 } });
+      ctxCls.setDefaultNavigationTimeout(120000);
+      await ctxCls.route("https://gc.zgo.at/**", (r) => r.abort());
+      if (i < 2) await ctxCls.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, 2000)); await r.continue(); });
+      const pc = await ctxCls.newPage();
+      const cdp = await ctxCls.newCDPSession(pc);
+      await cdp.send("Network.enable");
+      await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      await pc.addInitScript(() => {
+        window.__cls = 0;
+        new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+      });
+      await pc.goto(`${BASE}index.html#/trilha/4`);
+      await pc.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 120000 });
+      await pc.waitForTimeout(2000);
+      clsDireto.push(Number((await pc.evaluate(() => window.__cls)).toFixed(4)));
+      await ctxCls.close();
+    }
+    if (clsDireto.some((v) => v >= 0.1)) console.log(`  CLS do link direto de trilha: ${clsDireto.join(", ")}`);
+    checks.push([`${ONDE}: link direto de trilha com CLS abaixo de 0,1 no celular lento (3 rodadas)`, clsDireto.every((v) => v < 0.1)]);
   } finally {
     await browser.close();
     if (server) server.close();
