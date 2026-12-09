@@ -224,8 +224,14 @@ async function main() {
     await pl.waitForTimeout(800);
     const listaQuieta = !(await anunciou(pl, "Carregando a trilha"));
     await ctxLista.close();
-    if (!carregandoAnunciado || !listaQuieta) console.log(`  anúncio do carregamento: na espera ${carregandoAnunciado}, vindo da lista sem anúncio ${listaQuieta}`);
-    checks.push([`${ONDE}: "Carregando a trilha" é anunciado na espera do link direto, e não vindo da lista`, carregandoAnunciado && listaQuieta]);
+    /* Saindo do detalhe antes dos 300 ms, o anúncio não sai depois, já na lista */
+    const { ctx: ctxSai, p: ps } = await detalheAtrasado();
+    await ps.evaluate(() => { location.hash = ""; });
+    await ps.waitForTimeout(1000);
+    const saidaQuieta = !(await anunciou(ps, "Carregando a trilha"));
+    await ctxSai.close();
+    if (!carregandoAnunciado || !listaQuieta || !saidaQuieta) console.log(`  anúncio do carregamento: na espera ${carregandoAnunciado}, vindo da lista sem anúncio ${listaQuieta}, saindo antes dos 300 ms sem anúncio ${saidaQuieta}`);
+    checks.push([`${ONDE}: "Carregando a trilha" é anunciado na espera do link direto, e não vindo da lista nem depois de sair`, carregandoAnunciado && listaQuieta && saidaQuieta]);
     const ctxFalha = await browser.newContext({ locale: "pt-BR", viewport: { width: 375, height: 812 } });
     ctxFalha.setDefaultNavigationTimeout(60000);
     await ctxFalha.route("https://gc.zgo.at/**", (r) => r.abort());

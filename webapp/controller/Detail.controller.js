@@ -19,6 +19,10 @@ sap.ui.define([
         /* Escuta a rota de detalhe */
         onInit: function () {
             UIComponent.getRouterFor(this).getRoute("detail").attachPatternMatched(this._onObjectMatched, this);
+            /* Qualquer troca de rota cancela o anúncio do carregamento: saindo antes dos 300 ms, ele saía já na lista (R19 UX/UI #65) */
+            UIComponent.getRouterFor(this).attachBeforeRouteMatched(function () {
+                clearTimeout(this._iAnuncioCarregando);
+            }, this);
         },
 
         /* Entrada direta no detalhe: a faixa de abertura do index.html sai quando esta página é pintada (#39) */
