@@ -343,16 +343,24 @@ async function main() {
     await volta.waitForSelector(".sapFCard", { timeout: 60000 });
     await semAnimacao(volta);
     await volta.evaluate(() => { document.querySelector('[id$="--mainPage-cont"]').scrollTop = 300; });
+    /* Quem não mexeu no teclado sai da lista com o foco no título da abertura; uma repintura às vezes o tira antes, então o teste o garante */
+    await volta.evaluate(() => document.querySelector('[id$="--welcomeTitle"]').focus({ preventScroll: true }));
     await volta.evaluate(() => { window.location.hash = "#/trilha/4"; });
     await volta.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     await semAnimacao(volta);
     await volta.goBack();
     await ate(() => volta.locator(".sapFCard").first().isVisible());
+    /* O NavContainer devolve o foco guardado da lista só no fim da transição: ler antes disso deixava o defeito passar (R19 QA, mutante S) */
+    await ate(() => volta.locator("button", { hasText: "Concluir módulo" }).isHidden());
+    await volta.waitForTimeout(1000);
     await semAnimacao(volta);
     const rolagemNaVolta = await volta.evaluate(() => document.querySelector('[id$="--mainPage-cont"]').scrollTop);
+    /* O foco não volta ao título: se voltasse, o focus() do NavContainer levaria a lista ao topo nos navegadores que rolam no foco.
+       Conferir o foco, além da rolagem, pega o defeito também onde o headless não rola (R19 QA, mutante S) */
+    const focoNaVolta = await volta.evaluate(() => document.activeElement && document.activeElement.id);
     /* Rolada a 300, a lista volta perto disso (o UI5 ajusta alguns pixels); sem a guarda do firstTime, ou com o foco preso no título, volta a 0 */
-    if (rolagemNaVolta <= 100) console.log(`  volta do detalhe: rolagem ${rolagemNaVolta}`);
-    checks.push(["volta do detalhe mantém a rolagem da lista", rolagemNaVolta > 100]);
+    if (rolagemNaVolta <= 100 || /--welcomeTitle$/.test(focoNaVolta || "")) console.log(`  volta do detalhe: rolagem ${rolagemNaVolta}, foco ${focoNaVolta}`);
+    checks.push(["volta do detalhe mantém a rolagem da lista, sem o foco no título", rolagemNaVolta > 100 && !/--welcomeTitle$/.test(focoNaVolta || "")]);
     await ctxVolta.close();
     /* Foco visível: no tema Horizon, o UI5 desenha o foco no ::before do .sapMFocusable (borda de 2 px).
        Confere esse desenho com foco e sem foco, e que os pixels do botão mudam */
