@@ -1,0 +1,53 @@
+/* Estilos do app (#20). A lista de módulos quebra a linha dos nomes longos (a 320 px eles saíam com "…").
+   O wrapping="true" do StandardListItem também quebra, mas põe aria-live nos textos de cada item:
+   o leitor de tela ouviria "Concluído" e "Próximo" soltos, além do anúncio do InvisibleMessage (R19 de QA). */
+.lpModulos .sapMSLITitleOnly,
+.lpModulos .sapMSLITitle {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+}
+
+/* O item do UI5 tem altura fixa de uma linha: com o nome em duas, a altura acompanha e o texto não encosta na borda */
+.lpModulos .sapMSLI {
+    height: auto;
+    min-height: 2.75rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    box-sizing: border-box;
+}
+
+/* O título da lista recebe o foco por script na abertura (tabindex -1, #50). Não é interativo: sem o contorno que o Chrome
+   desenha no foco por script, que aparecia para todo visitante como um retângulo preto (R19 UX/UI). Os controles mantêm o contorno */
+.sapMTitle[tabindex="-1"]:focus {
+    outline: none;
+}
+
+/* Na volta do detalhe, a lista não ancora a rolagem enquanto os cards se acomodam: com a ancoragem, a 375 px ela pulava
+   para 2213 antes de voltar ao ponto guardado (R19 UX/UI #57) */
+[id$="--mainPage-cont"] {
+    overflow-anchor: none;
+}
+
+/* Carregamento do detalhe direto (#59): entra só depois de 300 ms (vindo da lista, os dados já estão prontos e ele não chega a
+   aparecer) e não recebe foco; o círculo gira, exceto com movimento reduzido */
+.lpCarregando {
+    opacity: 0;
+    animation: lpCarregandoEntra 0s linear 300ms forwards;
+}
+.lpCarregando::before {
+    content: "";
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: 0.5rem;
+    border: 3px solid var(--sapField_BorderColor, #8c8c8c);
+    border-top-color: var(--sapBrandColor, #0070f2);
+    border-radius: 50%;
+    animation: lpCarregandoGira 1s linear infinite;
+}
+@keyframes lpCarregandoEntra { to { opacity: 1; } }
+@keyframes lpCarregandoGira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .lpCarregando::before { animation: none; }
+}

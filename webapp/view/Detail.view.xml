@@ -4,12 +4,29 @@
     xmlns="sap.m">
     <Page id="detailPage" title="{i18n>detailPageTitle}" showNavButton="true" navButtonPress=".onNavBack" navButtonTooltip="{i18n>backButton}">
         <content>
+            <!-- Carregamento só na área do conteúdo, até os dados chegarem (R19 UX/UI #59): sem ele, com as trilhas atrasadas, a página
+                 ficava só com a barra e um fundo vazio; com o busy na Page inteira, a camada de bloqueio cobria também o "Voltar".
+                 O controller o esconde junto com o conteúdo.
+                 Texto com animação em CSS, sem o sap.m.BusyIndicator: ele criava 3 paradas de Tab ("Ocupado", sem nome da trilha) antes
+                 do "Voltar"; e a entrada depois de 300 ms evita o piscar vindo da lista (R19 QA e UX/UI #59) -->
+            <VBox id="carregando" alignItems="Center" class="lpCarregando sapUiLargeMarginTop">
+                <Text text="{i18n>loadingTrack}" />
+            </VBox>
+            <!-- Falha ao carregar as trilhas (#60): antes, o link direto dizia "Trilha não encontrada", o que era falso -->
+            <IllustratedMessage id="loadFailed" visible="false" illustrationType="sapIllus-UnableToLoad" title="{i18n>trackLoadError}" description="{i18n>trackLoadErrorHint}">
+                <additionalContent>
+                    <Button id="retryLoad" text="{i18n>retryLoad}" type="Emphasized" press=".onRetryLoad" class="sapUiTinyMarginEnd" />
+                    <Button text="{i18n>backToList}" press=".onNavBack" />
+                </additionalContent>
+            </IllustratedMessage>
             <IllustratedMessage id="notFound" visible="false" illustrationType="sapIllus-PageNotFound" title="{i18n>trackNotFound}">
                 <additionalContent>
                     <Button text="{i18n>backToList}" press=".onNavBack" />
                 </additionalContent>
             </IllustratedMessage>
-            <VBox id="detailContent">
+            <!-- Escondido até os dados chegarem (o controller o mostra): vazio, o cabeçalho crescia com os dados e o link direto
+                 de trilha tinha CLS de até 0,30 no celular lento (#52) -->
+            <VBox id="detailContent" visible="false">
                 <ObjectHeader title="{Titulo}" number="{Horas}" numberUnit="{i18n>hoursUnit}" class="sapUiResponsiveMargin sapUiMediumMarginTop" titleLevel="H1">
                     <statuses>
                         <ObjectStatus text="{ parts: ['Concluidos', 'ModulosCount'], formatter: '.formatter.status' }" state="{ parts: ['Concluidos', 'ModulosCount'], formatter: '.formatter.estado' }" />
@@ -35,6 +52,21 @@
                         </VBox>
                     </content>
                 </Panel>
+                <!-- Módulos da trilha em ordem (#20): a situação vem em texto, não só na cor ou no ícone -->
+                <!-- O headerText da List gera role="heading" sem aria-level (axe); o Title dá o nível H2 -->
+                <List id="modulesList" items="{Modulos}" ariaLabelledBy="modulesTitle" class="sapUiResponsiveMargin lpModulos" width="auto">
+                    <headerToolbar>
+                        <Toolbar>
+                            <Title id="modulesTitle" text="{i18n>modulesTitle}" level="H2" />
+                        </Toolbar>
+                    </headerToolbar>
+                    <!-- A linha dos nomes longos quebra pela classe lpModulos (css/style.css), sem o wrapping, que põe aria-live nos itens -->
+                    <StandardListItem
+                        title="{Numero}. {Titulo}"
+                        icon="{= ${Situacao} === 'concluido' ? 'sap-icon://complete' : (${Situacao} === 'proximo' ? 'sap-icon://media-play' : 'sap-icon://circle-task') }"
+                        info="{= ${Situacao} === 'concluido' ? ${i18n>moduleDone} : (${Situacao} === 'proximo' ? ${i18n>moduleNext} : ${i18n>modulePending}) }"
+                        infoState="{= ${Situacao} === 'concluido' ? 'Success' : (${Situacao} === 'proximo' ? 'Information' : 'None') }" />
+                </List>
             </VBox>
         </content>
     </Page>

@@ -1,5 +1,8 @@
 /* Executor de testes: sobe o "ui5 serve", roda o QUnit e as checagens do app no Chromium headless (lista, resumo, ordenação, busca, detalhe, 404, progresso, favoritos, teclado, foco, Esc, falhas, medição, axe e celular em 375 px) e o OPA5 do fluxo principal */
 const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const net = require("node:net");
+const path = require("node:path");
 const { chromium } = require("playwright");
 const AxeBuilder = require("@axe-core/playwright").default;
 const TRILHAS = require("../webapp/model/trilhas.json").Trilhas;
@@ -41,9 +44,35 @@ async function waitServer(timeoutMs = 90000) {
   throw new Error("ui5 serve não respondeu a tempo");
 }
 
+/* A porta aceita conexão? (algum servidor, deste clone ou de outro, já escuta nela) */
+function portaOcupada() {
+  return new Promise((resolve) => {
+    const s = net.connect({ host: "127.0.0.1", port: PORT });
+    s.once("connect", () => { s.destroy(); resolve(true); });
+    s.once("error", () => resolve(false));
+  });
+}
+
+/* Encerra o ui5 serve e espera o processo sair. Sem shell, o filho é o próprio servidor: o kill() não deixa órfão (#53) */
+function encerrar(server) {
+  return new Promise((resolve) => {
+    if (server.exitCode !== null || server.signalCode !== null) { resolve(); return; }
+    const prazo = setTimeout(resolve, 10000);
+    server.once("exit", () => { clearTimeout(prazo); resolve(); });
+    server.kill();
+  });
+}
+
 /* Roda tudo e devolve o código de saída */
 async function main() {
-  const server = spawn(process.platform === "win32" ? "npx.cmd" : "npx", ["ui5", "serve", "--port", String(PORT)], { stdio: "ignore", shell: process.platform === "win32" });
+  /* Com a porta ocupada, o teste rodaria contra o servidor que já está lá, talvez de outro clone, e daria verde falso (#53) */
+  if (await portaOcupada()) {
+    console.error(`FALHA a porta ${PORT} já está em uso (talvez um ui5 serve de outro clone). Use TEST_PORT=<porta livre> npm test`);
+    return 1;
+  }
+  /* O ui5 do próprio clone, pelo node, sem npx e sem shell: no Windows, o shell criava um neto que o kill() não alcançava (#53) */
+  const ui5 = path.join(__dirname, "..", "node_modules", "@ui5", "cli", "bin", "ui5.cjs");
+  const server = spawn(process.execPath, [ui5, "serve", "--port", String(PORT)], { cwd: path.join(__dirname, ".."), stdio: "ignore" });
   let failures = 0;
   /* portal.test aponta para o servidor local e faz o papel do site publicado no teste da medição */
   const browser = await chromium.launch({ args: ["--host-resolver-rules=MAP portal.test 127.0.0.1"], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
@@ -104,10 +133,48 @@ async function main() {
     const tituloDetalhe = app.locator('[id$="--detailPage"]').getByText("AI Assistant - Joule & GenAI").first();
     await tituloDetalhe.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
     checks.push(["detalhe pelo Id", await tituloDetalhe.isVisible()]);
+    /* Módulos da trilha (#20): a lista do detalhe tem os nomes do JSON e a situação em texto, em ordem */
+    const JOULE = TRILHAS.find((t) => t.Id === "4");
+    const modulosNaTela = (p) => p.locator('[id$="--modulesList"] li.sapMLIB').evaluateAll((lis) => lis.map((li) => ({
+      /* Vale com e sem o wrapping do UI5: o texto do título sem o da situação, que pode estar dentro dele */
+      titulo: [...(li.querySelector(".sapMSLITitleOnly, .sapMSLITitle")?.childNodes || [])].filter((n) => !n.classList?.contains("sapMSLIInfo")).map((n) => n.textContent).join("").trim(),
+      situacao: li.querySelector(".sapMSLIInfo")?.textContent.trim()
+    })));
+    const esperado = (n) => JOULE.Modulos.map((m, i) => ({ titulo: `${i + 1}. ${m.Titulo}`, situacao: i < n ? "Concluído" : (i === n ? "Próximo" : "A fazer") }));
+    const listaIgual = async (p, n) => JSON.stringify(await modulosNaTela(p)) === JSON.stringify(esperado(n));
+    checks.push([`detalhe lista os ${JOULE.Modulos.length} módulos, ${JOULE.Concluidos} concluído e o próximo marcado`, await ate(() => listaIgual(app, JOULE.Concluidos))]);
+    if (!(await listaIgual(app, JOULE.Concluidos))) console.log(`  módulos na tela: ${JSON.stringify(await modulosNaTela(app))}`);
+    /* Nenhuma região viva dentro da lista, já com os itens na tela: a troca de situação seria lida solta, além do anúncio (R19 de QA) */
+    checks.push(["lista de módulos sem aria-live", (await app.locator('[id$="--modulesList"] li.sapMLIB').count()) === JOULE.Modulos.length && (await app.locator('[id$="--modulesList"] [aria-live]').count()) === 0]);
+    /* O InvisibleMessage do UI5 limpa o texto logo depois: um observador guarda cada anúncio */
+    await app.evaluate(() => {
+      window.__anuncios = [];
+      /* Só a região polida do InvisibleMessage: um anúncio assertivo interromperia o leitor de tela */
+      new MutationObserver(() => { const el = document.getElementById("__invisiblemessage-polite"); if (el && el.textContent.trim()) window.__anuncios.push(el.textContent.trim()); })
+        .observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
     await app.locator("button", { hasText: "Concluir módulo" }).click();
+    checks.push(["concluir módulo marca o próximo da lista na hora", await ate(() => listaIgual(app, JOULE.Concluidos + 1))]);
+    /* O anúncio vai para a região aria-live do InvisibleMessage; o foco segue no botão (R19 de UX/UI) */
+    const anuncioEsperado = `Módulo ${JOULE.Concluidos + 1} concluído: ${JOULE.Modulos[JOULE.Concluidos].Titulo}. Próximo: ${JOULE.Modulos[JOULE.Concluidos + 1].Titulo}.`;
+    checks.push(["concluir anuncia o módulo e o próximo, com o foco no botão", await ate(() => app.evaluate((t) => window.__anuncios.includes(t), anuncioEsperado))
+      && await app.evaluate(() => document.activeElement?.closest("button")?.textContent.includes("Concluir módulo") === true)]);
     await app.reload();
     await app.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     checks.push(["progresso restaurado ao recarregar", await ate(async () => (await app.locator(".sapMPI:visible").first().innerText()).includes("50%"))]);
+    checks.push(["módulos marcados de novo ao recarregar", await ate(() => listaIgual(app, JOULE.Concluidos + 1))]);
+    /* Desfazer tem a própria checagem da lista e do anúncio (R19 de QA); depois, conclui de novo para o resumo abaixo */
+    await app.evaluate(() => {
+      window.__anuncios = [];
+      /* Só a região polida do InvisibleMessage: um anúncio assertivo interromperia o leitor de tela */
+      new MutationObserver(() => { const el = document.getElementById("__invisiblemessage-polite"); if (el && el.textContent.trim()) window.__anuncios.push(el.textContent.trim()); })
+        .observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    await app.locator("button", { hasText: "Desfazer" }).click();
+    const anuncioDesfazer = `Módulo ${JOULE.Concluidos + 1} voltou para a fazer: ${JOULE.Modulos[JOULE.Concluidos].Titulo}.`;
+    checks.push(["desfazer volta a lista e anuncia o módulo", await ate(() => listaIgual(app, JOULE.Concluidos)) && await ate(() => app.evaluate((t) => window.__anuncios.includes(t), anuncioDesfazer))]);
+    await app.locator("button", { hasText: "Concluir módulo" }).click();
+    await ate(() => listaIgual(app, JOULE.Concluidos + 1));
     /* De volta à lista, o resumo inclui o módulo concluído */
     const depois = TRILHAS.map((t) => (t.Id === "4" ? { ...t, Concluidos: t.Concluidos + 1 } : t));
     await app.goto(`${BASE}/index.html#/`);
@@ -180,6 +247,226 @@ async function main() {
     await ax.goto(`${BASE}/index.html#/trilha/999`);
     await ax.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 });
     checks.push(["axe sem violações na trilha inexistente", semViolacoes("trilha inexistente", await axe(ax))]);
+    /* Faixa de abertura (#39): sem o UI5 (bootstrap barrado), o título e as boas-vindas já aparecem em HTML, sem violação do axe */
+    const ab = await a11y.newPage();
+    await ab.route(/\/resources\/sap-ui-(core|custom)\.js$/, (r) => r.abort());
+    await ab.goto(`${BASE}/index.html`);
+    /* Os textos da faixa são os mesmos do i18n.properties: mudar um sem o outro faz a página trocar de texto ao carregar */
+    const i18n = {};
+    for (const linha of fs.readFileSync(path.join(__dirname, "..", "webapp", "i18n", "i18n.properties"), "utf8").split(/\r?\n/)) {
+      const m = /^(\w+)=(.*)$/.exec(linha);
+      if (m) i18n[m[1]] = m[2].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    }
+    const faixa = ab.locator("#lpAbertura");
+    checks.push(["sem o UI5, título e boas-vindas já aparecem em HTML", await ab.getByRole("heading", { level: 1, name: i18n.welcomeTitle, exact: true }).isVisible() && await faixa.getByText(i18n.welcomeSubtitle, { exact: true }).isVisible() && await faixa.getByText(i18n.welcomeMessage, { exact: true }).isVisible()]);
+    /* O bootstrap vem depois da faixa: no head ele trava a pintura até o sap-ui-custom.js baixar e rodar */
+    checks.push(["bootstrap do UI5 depois da faixa, no fim do body", await ab.evaluate(() => document.querySelector("#lpAbertura ~ script#sap-ui-bootstrap") !== null && document.querySelector("head script#sap-ui-bootstrap") === null)]);
+    checks.push(["axe sem violações na faixa de abertura", semViolacoes("faixa de abertura", await axe(ab))]);
+    await ab.close();
+    /* Link direto para uma trilha, sem o UI5: a faixa fica só com a barra (R19 UX/UI) */
+    const abDet = await a11y.newPage();
+    await abDet.route(/sap-ui-(core|custom)\.js$/, (r) => r.abort());
+    await abDet.goto(`${BASE}/index.html#/trilha/4`);
+    checks.push(["sem o UI5, link direto de trilha mostra só a barra", await abDet.locator("#lpAbertura").getByText("Learning Portal Fiori SAP").isVisible() && (await abDet.locator("h1").count()) === 0 && (await abDet.getByText(i18n.welcomeMessage).count()) === 0]);
+    await abDet.close();
+    /* O texto não pula na troca: título e mensagem de boas-vindas da faixa no mesmo lugar dos do UI5, a 412 e a 1280 px (R19 UX/UI) */
+    const posicoes = (p) => p.evaluate(() => {
+      const caixa = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); const r = rg.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; };
+      document.querySelectorAll("*").forEach((e) => { if (e.scrollTop) e.scrollTop = 0; });
+      const aviso = document.querySelector(".lpAbertura__aviso") || document.querySelector(".sapMMsgStrip .sapMText, .sapMMsgStripMessage");
+      return { h1: caixa(document.querySelector("h1")), aviso: caixa(aviso) };
+    });
+    const alinhada = async (largura) => {
+      const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: largura, height: 800 } });
+      ctx.setDefaultNavigationTimeout(60000);
+      const sem = await ctx.newPage();
+      await sem.route(/sap-ui-(core|custom)\.js$/, (r) => r.abort());
+      await sem.goto(`${BASE}/index.html`);
+      const faixaPos = await posicoes(sem);
+      const com = await ctx.newPage();
+      await com.goto(`${BASE}/index.html`);
+      await com.waitForSelector(".sapFCard", { timeout: 60000 });
+      await semAnimacao(com);
+      const ui5Pos = await posicoes(com);
+      await ctx.close();
+      const perto = (a, b) => Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
+      const ok = perto(faixaPos.h1, ui5Pos.h1) && perto(faixaPos.aviso, ui5Pos.aviso);
+      if (!ok) console.log(`  faixa e UI5 a ${largura} px: faixa ${JSON.stringify(faixaPos)}, UI5 ${JSON.stringify(ui5Pos)}`);
+      return ok;
+    };
+    checks.push(["faixa alinhada ao UI5 a 412 px (título e boas-vindas)", await alinhada(412)]);
+    checks.push(["faixa alinhada ao UI5 a 1280 px (título e boas-vindas)", await alinhada(1280)]);
+    /* #51: a lista tem a margem de 1rem (16 px) do título aos cards, sem rolagem horizontal no celular */
+    const margem = async (largura) => {
+      const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: largura, height: 700 } });
+      ctx.setDefaultNavigationTimeout(60000);
+      const p = await ctx.newPage();
+      await p.goto(`${BASE}/index.html`);
+      await p.waitForSelector(".sapFCard", { timeout: 60000 });
+      await semAnimacao(p);
+      const m = await p.evaluate(() => {
+        const x = (el) => (el ? Math.round(el.getBoundingClientRect().x) : null);
+        const cards = [...document.querySelectorAll(".sapFCard")];
+        /* A busca fica na barra (não no menu ⋯), com pelo menos 8rem, e cada rótulo só aparece com o seu controle (R19 UX/UI #58) */
+        const naBarra = (sel) => { const e = document.querySelector(sel); return !!e && e.offsetParent !== null && !!e.closest(".sapMOTB"); };
+        const sf = document.querySelector('[id$="--searchField"]');
+        return { buscaNaBarra: naBarra('[id$="--searchField"]'), buscaLarg: sf ? Math.round(sf.getBoundingClientRect().width) : 0,
+          rotulosOk: naBarra('[id$="--statusLabel"]') === naBarra('[id$="--statusFilter"]') && naBarra('[id$="--sortLabel"]') === naBarra('[id$="--sortSelect"]'),
+          h1: x(document.querySelector("h1")), aviso: x(document.querySelector(".sapMMsgStrip")),
+          cardEsq: Math.min(...cards.map(x)), cardDir: Math.round(Math.max(...cards.map((c) => c.getBoundingClientRect().right))),
+          largura: document.documentElement.scrollWidth, cont: document.querySelector('[id$="--mainPage-cont"]').scrollWidth };
+      });
+      await ctx.close();
+      const ok = m.buscaNaBarra && m.buscaLarg >= 128 && m.rotulosOk && m.h1 === 16 && m.aviso === 16 && m.cardEsq >= 16 && m.cardDir <= largura - 16 && m.largura === largura && m.cont === largura;
+      if (!ok) console.log(`  margem a ${largura} px: ${JSON.stringify(m)}`);
+      return ok;
+    };
+    checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 320 px", await margem(320)]);
+    checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 375 px", await margem(375)]);
+    checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 412 px", await margem(412)]);
+    /* A 900–1024 px, o "Ordenar:" ficava sozinho na barra sem o grupo 2 (reconferência de QA do #58, B3); as 2 pontas da faixa (R19 QA #61) */
+    checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 900 px", await margem(900)]);
+    checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 1024 px", await margem(1024)]);
+    /* Estado vazio só quando vazio (#39): com as trilhas atrasadas, a lista não mostra "Nenhuma trilha encontrada"
+       nem baixa a ilustração enquanto espera; a ilustração vem quando a busca fica mesmo vazia */
+    const lento = await a11y.newPage();
+    const ilustracoes = [];
+    lento.on("request", (r) => { if (r.url().includes("sapIllus-")) ilustracoes.push(r.url()); });
+    await lento.route("**/model/trilhas.json", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
+    await lento.goto(`${BASE}/index.html`);
+    await lento.locator('[id$="--searchField"]').waitFor({ timeout: 60000 });
+    const vazioNaEspera = await lento.getByText("Nenhuma trilha encontrada.").first().isVisible();
+    await lento.waitForSelector(".sapFCard", { timeout: 60000 });
+    await semAnimacao(lento);
+    const naCarga = ilustracoes.length;
+    if (vazioNaEspera || naCarga) console.log(`  estado vazio na carga: aviso ${vazioNaEspera}, ilustrações ${ilustracoes.join(" ")}`);
+    checks.push(["trilhas atrasadas: sem estado vazio nem ilustração na carga", !vazioNaEspera && naCarga === 0]);
+    await lento.locator("input[type=search]").fill("trilha-que-nao-existe");
+    checks.push(["ilustração do estado vazio carrega quando ele aparece", await ate(async () => await lento.getByText("Nenhuma trilha encontrada.").first().isVisible() && ilustracoes.some((u) => u.includes("NoSearchResults")))]);
+    await lento.close();
+    /* Com o UI5, a faixa sai na primeira página pintada, qualquer que seja a entrada: lista, detalhe, trilha inexistente e rota desconhecida.
+       Fica o h1 do UI5 (a página da trilha inexistente não tem h1, como antes da faixa) */
+    const semFaixa = async (hash, pronto, h1 = 1) => {
+      const p = await a11y.newPage();
+      /* A faixa só sai quando a página do UI5 já está no DOM: tirada antes, a tela fica em branco até o UI5 pintar (R19 QA) */
+      await p.addInitScript(() => {
+        new MutationObserver((mudancas, obs) => {
+          if (document.getElementById("lpAbertura") || !mudancas.some((m) => [...m.removedNodes].some((n) => n.id === "lpAbertura"))) return;
+          window.__faixaSaiuComUI5 = document.querySelector(".sapMPage") !== null;
+          obs.disconnect();
+        }).observe(document, { childList: true, subtree: true });
+      });
+      await p.goto(`${BASE}/index.html${hash}`);
+      await pronto(p);
+      const ok = await ate(async () => (await p.locator("#lpAbertura").count()) === 0 && (await p.locator("h1").count()) === h1) && await p.evaluate(() => window.__faixaSaiuComUI5 === true);
+      if (!ok) console.log(`  faixa de abertura em "${hash}": ${await p.locator("#lpAbertura").count()} faixa, ${await p.locator("h1").count()} h1, saiu com o UI5: ${await p.evaluate(() => window.__faixaSaiuComUI5)}`);
+      await p.close();
+      return ok;
+    };
+    checks.push(["com o UI5, a faixa sai e fica um só h1 (lista)", await semFaixa("", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
+    checks.push(["com o UI5, a faixa sai e fica um só h1 (detalhe direto)", await semFaixa("#/trilha/4", (p) => p.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 }))]);
+    checks.push(["com o UI5, a faixa sai (trilha inexistente)", await semFaixa("#/trilha/999", (p) => p.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 }), 0)]);
+    checks.push(["com o UI5, a faixa sai e fica um só h1 (rota desconhecida)", await semFaixa("#/rota-que-nao-existe", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
+    /* Lista abre no topo (#50): o foco automático do primeiro quadro não rola a página; o título fica na tela a 375×640 e a 1280×600 (telas baixas, onde o link "Continuar" fica abaixo da dobra) */
+    const noTopo = async (largura, altura) => {
+      const ctx = await browser.newContext({ locale: "pt-BR", viewport: { width: largura, height: altura } });
+      ctx.setDefaultNavigationTimeout(60000);
+      const p = await ctx.newPage();
+      await p.goto(`${BASE}/index.html`);
+      await p.waitForSelector(".sapFCard", { timeout: 60000 });
+      await semAnimacao(p);
+      await p.waitForTimeout(500);
+      const r = await p.evaluate(() => {
+        const cont = document.querySelector('[id$="--mainPage-cont"]');
+        const h1 = document.querySelector("h1").getBoundingClientRect();
+        const ativo = document.activeElement;
+        return { rolagem: cont ? cont.scrollTop : -1, h1Topo: Math.round(h1.top), h1Base: Math.round(h1.bottom), alto: innerHeight, ativo: ativo && ativo.id, contorno: ativo && getComputedStyle(ativo).outlineStyle };
+      });
+      /* O foco fica no título, e o 1º Tab vai ao "Continuar", o 1º focável da página (R19 UX/UI: com blur(), pulava para a busca) */
+      await p.keyboard.press("Tab");
+      r.depoisDoTab = await p.evaluate(() => document.activeElement && document.activeElement.id);
+      await ctx.close();
+      const ok = r.rolagem === 0 && r.h1Topo >= 0 && r.h1Base <= r.alto && /--welcomeTitle$/.test(r.ativo || "") && r.contorno === "none" && /--continueLink$/.test(r.depoisDoTab || "");
+      if (!ok) console.log(`  lista a ${largura} px: ${JSON.stringify(r)}`);
+      return ok;
+    };
+    checks.push(["lista abre no topo, foco no título e 1º Tab no Continuar (375×640)", await noTopo(375, 640)]);
+    checks.push(["lista abre no topo, foco no título e 1º Tab no Continuar (1280×600)", await noTopo(1280, 600)]);
+    /* O topo é só na 1ª exibição: voltar do detalhe mantém a rolagem da lista (R19 QA, X3) */
+    /* Contexto próprio: com outras páginas abertas no mesmo contexto, a página não tem o foco da janela e o focus() do NavContainer não rola */
+    const ctxVolta = await browser.newContext({ locale: "pt-BR", viewport: { width: 1280, height: 800 } });
+    ctxVolta.setDefaultNavigationTimeout(60000);
+    const volta = await ctxVolta.newPage();
+    await volta.goto(`${BASE}/index.html`);
+    await volta.waitForSelector(".sapFCard", { timeout: 60000 });
+    await semAnimacao(volta);
+    await volta.evaluate(() => { document.querySelector('[id$="--mainPage-cont"]').scrollTop = 300; });
+    /* Quem não mexeu no teclado sai da lista com o foco no título da abertura; uma repintura às vezes o tira antes, então o teste o garante */
+    await volta.evaluate(() => document.querySelector('[id$="--welcomeTitle"]').focus({ preventScroll: true }));
+    await volta.evaluate(() => { window.location.hash = "#/trilha/4"; });
+    await volta.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
+    await semAnimacao(volta);
+    await volta.goBack();
+    await ate(() => volta.locator(".sapFCard").first().isVisible());
+    /* O NavContainer devolve o foco guardado da lista só no fim da transição: ler antes disso deixava o defeito passar (R19 QA, mutante S) */
+    await ate(() => volta.locator("button", { hasText: "Concluir módulo" }).isHidden());
+    await volta.waitForTimeout(1000);
+    await semAnimacao(volta);
+    const rolagemNaVolta = await volta.evaluate(() => document.querySelector('[id$="--mainPage-cont"]').scrollTop);
+    /* O foco não volta ao título: se voltasse, o focus() do NavContainer levaria a lista ao topo nos navegadores que rolam no foco.
+       Conferir o foco, além da rolagem, pega o defeito também onde o headless não rola (R19 QA, mutante S) */
+    const focoNaVolta = await volta.evaluate(() => document.activeElement && document.activeElement.id);
+    /* Rolada a 300, a lista volta a 300 (#55; antes, o UI5 a levava a cerca de 256); sem a guarda do firstTime, ou com o foco preso no título, volta a 0 */
+    if (Math.abs(rolagemNaVolta - 300) > 5 || /--welcomeTitle$/.test(focoNaVolta || "")) console.log(`  volta do detalhe: rolagem ${rolagemNaVolta}, foco ${focoNaVolta}`);
+    checks.push(["volta do detalhe mantém a rolagem da lista, sem o foco no título", Math.abs(rolagemNaVolta - 300) <= 5 && !/--welcomeTitle$/.test(focoNaVolta || "")]);
+    await ctxVolta.close();
+    /* #55: aberta pelo "Ver detalhes" de um card com a lista rolada a 1162, a volta pelo "Voltar" deixa a lista no mesmo ponto
+       (sozinha, ela ia a 456 a 1280×600) e o foco no botão do card que abriu a trilha. Todo quadro visível da volta já está
+       nesse ponto: antes, a 375 px, a lista aparecia em 1157 e 2213 por ~330 ms (R19 UX/UI #57) */
+    const voltaPeloCard = async (largura, altura) => {
+      const ctxCard = await browser.newContext({ locale: "pt-BR", viewport: { width: largura, height: altura } });
+      ctxCard.setDefaultNavigationTimeout(60000);
+      const pc = await ctxCard.newPage();
+      await pc.goto(`${BASE}/index.html`);
+      await pc.waitForSelector(".sapFCard", { timeout: 60000 });
+      await semAnimacao(pc);
+      await pc.evaluate(() => { document.querySelector('[id$="--mainPage-cont"]').scrollTop = 1162; });
+      const noCard = await pc.evaluate(() => {
+        const b = [...document.querySelectorAll(".sapFCard button")].filter((x) => /detalhes/i.test(x.textContent))
+          .find((x) => { const r = x.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 10; });
+        if (!b) return null;
+        const r = b.getBoundingClientRect();
+        return { id: b.id, x: r.x + r.width / 2, y: r.y + r.height / 2, rolagem: document.querySelector('[id$="--mainPage-cont"]').scrollTop };
+      });
+      let voltaCard = null;
+      if (noCard) {
+        await pc.mouse.click(noCard.x, noCard.y);
+        await pc.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
+        await semAnimacao(pc);
+        /* Rolagem de cada quadro em que a lista está à vista, do clique no "Voltar" até 1,5 s depois */
+        await pc.evaluate(() => {
+          window.__quadros = [];
+          const c = document.querySelector('[id$="--mainPage-cont"]');
+          const t0 = performance.now();
+          const f = () => { if (c.offsetParent !== null) window.__quadros.push(c.scrollTop); if (performance.now() - t0 < 1500) requestAnimationFrame(f); };
+          requestAnimationFrame(f);
+        });
+        await pc.locator('[id$="detailPage-navButton"]').click();
+        await ate(() => pc.locator("button", { hasText: "Concluir módulo" }).isHidden());
+        await pc.waitForTimeout(1600);
+        await semAnimacao(pc);
+        /* A altura reservada na volta sai no AfterShow: presa, a lista vazia de uma busca ficaria com a altura de antes (R19 QA #57, W3) */
+        voltaCard = await pc.evaluate(() => ({ rolagem: document.querySelector('[id$="--mainPage-cont"]').scrollTop, ativo: document.activeElement && document.activeElement.id,
+          alturaReservada: document.querySelector('[id$="--mainPage-cont"]').firstElementChild.style.minHeight,
+          fora: [...new Set(window.__quadros)].filter((v) => Math.abs(v - 1162) > 5) }));
+      }
+      await ctxCard.close();
+      const ok = !!noCard && !!voltaCard && Math.abs(voltaCard.rolagem - noCard.rolagem) <= 5 && voltaCard.ativo === noCard.id && voltaCard.fora.length === 0 && voltaCard.alturaReservada === "";
+      if (!ok) console.log(`  volta ao card a ${largura}×${altura}: ${JSON.stringify({ noCard, voltaCard })}`);
+      return ok;
+    };
+    checks.push(["volta do detalhe pelo card: mesma rolagem em todo quadro e foco no botão do card (1280×600)", await voltaPeloCard(1280, 600)]);
+    checks.push(["volta do detalhe pelo card: mesma rolagem em todo quadro e foco no botão do card (375×640)", await voltaPeloCard(375, 640)]);
     /* Foco visível: no tema Horizon, o UI5 desenha o foco no ::before do .sapMFocusable (borda de 2 px).
        Confere esse desenho com foco e sem foco, e que os pixels do botão mudam */
     const fo = await a11y.newPage();
@@ -265,6 +552,15 @@ async function main() {
     await mob.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     await semAnimacao(mob);
     checks.push(["celular: detalhe sem rolagem horizontal (375 px)", await semRolagemLateral()]);
+    checks.push(["celular: axe sem violações no detalhe (375 px)", semViolacoes("detalhe no celular", await axe(mob))]);
+    /* A 320 px, os nomes longos dos módulos quebram a linha em vez de sair com "…" (trilha 5, R19 de UX/UI) */
+    await mob.setViewportSize({ width: 320, height: 640 });
+    await mob.goto(`${BASE}/index.html#/trilha/5`);
+    await mob.locator('[id$="--modulesList"] li.sapMLIB').first().waitFor({ timeout: 60000 });
+    await semAnimacao(mob);
+    const cortados = await mob.locator('[id$="--modulesList"] .sapMSLITitleOnly, [id$="--modulesList"] .sapMSLITitle').evaluateAll((els) => els.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+    if (cortados.length) console.log(`  320 px: nomes cortados: ${cortados.join(" | ")}`);
+    checks.push(["celular: nomes dos módulos inteiros a 320 px", cortados.length === 0 && (await mob.locator('[id$="--modulesList"] .sapMSLITitleOnly, [id$="--modulesList"] .sapMSLITitle').count()) === 7]);
     await cel.close();
     /* Medição (D5): nada do GoatCounter em localhost; no "site publicado", o script carrega e o detalhe conta o evento */
     const pedidosGc = [];
@@ -286,8 +582,12 @@ async function main() {
     for (const [name, ok] of checks) { console.log(`${ok ? "ok  " : "FALHA"} ${name}`); if (!ok) failures += 1; }
   } finally {
     await browser.close();
-    server.kill();
+    await encerrar(server);
   }
+  /* Regressão do #53: depois do teste, a porta fica livre (nenhum ui5 serve sobrando) */
+  const livre = !(await portaOcupada());
+  console.log(`${livre ? "ok  " : "FALHA"} ui5 serve encerrado e porta ${PORT} livre no fim`);
+  if (!livre) failures += 1;
   return failures ? 1 : 0;
 }
 

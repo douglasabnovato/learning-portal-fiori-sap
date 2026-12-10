@@ -5,6 +5,32 @@
       "Titulo": "SAPUI5 & Fiori Foundation",
       "Descricao": "Trilha avançada focada no desenvolvimento moderno de interfaces SAP Fiori Horizon utilizando MVC, componentização, Data Binding reativo e boas práticas arquiteturais em JavaScript ES6+.",
       "ModulosCount": 8,
+      "Modulos": [
+        {
+          "Titulo": "Arquitetura MVC no SAPUI5"
+        },
+        {
+          "Titulo": "Componentes e manifest.json"
+        },
+        {
+          "Titulo": "Data Binding: modelos JSON e OData"
+        },
+        {
+          "Titulo": "Roteamento e navegação"
+        },
+        {
+          "Titulo": "Formatadores e tipos"
+        },
+        {
+          "Titulo": "Fragmentos e diálogos"
+        },
+        {
+          "Titulo": "Fiori Horizon: temas e layout responsivo"
+        },
+        {
+          "Titulo": "Testes com QUnit e OPA5"
+        }
+      ],
       "Horas": 45,
       "Concluidos": 6
     },
@@ -13,6 +39,26 @@
       "Titulo": "ABAP Cloud & CDS Views",
       "Descricao": "Arquitetura limpa orientada ao ABAP RESTful Application Programming Model (RAP), criação de CDS Views avançadas e serviços OData v4 modernos no ecossistema S/4HANA.",
       "ModulosCount": 6,
+      "Modulos": [
+        {
+          "Titulo": "Fundamentos do ABAP Cloud"
+        },
+        {
+          "Titulo": "CDS Views: entidades e associações"
+        },
+        {
+          "Titulo": "Anotações de UI no CDS"
+        },
+        {
+          "Titulo": "Modelo RAP: comportamento e validações"
+        },
+        {
+          "Titulo": "Serviços OData v4"
+        },
+        {
+          "Titulo": "Extensibilidade e liberação de APIs"
+        }
+      ],
       "Horas": 30,
       "Concluidos": 0
     },
@@ -21,6 +67,23 @@
       "Titulo": "SAP BTP & Extensões Side-by-Side",
       "Descricao": "Desenvolvimento nativo na SAP Business Technology Platform utilizando SAP Build Work Zone, Cloud Foundry, gerenciamento de destinos e conectividade segura com sistemas core.",
       "ModulosCount": 5,
+      "Modulos": [
+        {
+          "Titulo": "Visão geral da SAP BTP"
+        },
+        {
+          "Titulo": "Cloud Foundry e espaços"
+        },
+        {
+          "Titulo": "Destinos e conectividade"
+        },
+        {
+          "Titulo": "SAP Build Work Zone"
+        },
+        {
+          "Titulo": "Segurança na integração com o core"
+        }
+      ],
       "Horas": 20,
       "Concluidos": 5
     },
@@ -29,6 +92,20 @@
       "Titulo": "AI Assistant - Joule & GenAI",
       "Descricao": "Aplicação de Inteligência Artificial generativa e assistentes corporativos integrados ao ecossistema SAP para automação de processos e aumento de produtividade técnica.",
       "ModulosCount": 4,
+      "Modulos": [
+        {
+          "Titulo": "Conceitos de IA generativa no SAP"
+        },
+        {
+          "Titulo": "Joule: casos de uso"
+        },
+        {
+          "Titulo": "Prompts para processos de negócio"
+        },
+        {
+          "Titulo": "Governança e limites da IA"
+        }
+      ],
       "Horas": 15,
       "Concluidos": 1
     },
@@ -37,6 +114,29 @@
       "Titulo": "SAP Integration Suite",
       "Descricao": "Orquestração avançada de cenários de integração cloud-to-cloud e cloud-on-premise utilizando CPI (Cloud Integration), APIs REST/SOAP e mapeamentos complexos de dados.",
       "ModulosCount": 7,
+      "Modulos": [
+        {
+          "Titulo": "Arquitetura do Integration Suite"
+        },
+        {
+          "Titulo": "Cloud Integration (CPI): primeiro iFlow"
+        },
+        {
+          "Titulo": "Adaptadores REST e SOAP"
+        },
+        {
+          "Titulo": "Mapeamentos de mensagens"
+        },
+        {
+          "Titulo": "Tratamento de erros e reprocessamento"
+        },
+        {
+          "Titulo": "API Management"
+        },
+        {
+          "Titulo": "Monitoramento de integrações"
+        }
+      ],
       "Horas": 40,
       "Concluidos": 0
     },
@@ -45,6 +145,38 @@
       "Titulo": "SAP S/4HANA Core Logistics (MM/SD)",
       "Descricao": "Domínio profundo dos processos logísticos centrais de Gestão de Materiais (MM) e Vendas e Distribuição (SD), incluindo customizações e integração com fluxos de transporte.",
       "ModulosCount": 10,
+      "Modulos": [
+        {
+          "Titulo": "Estrutura organizacional MM e SD"
+        },
+        {
+          "Titulo": "Dados mestres de materiais"
+        },
+        {
+          "Titulo": "Dados mestres de clientes e fornecedores"
+        },
+        {
+          "Titulo": "Compras: requisição e pedido"
+        },
+        {
+          "Titulo": "Entrada de mercadorias e estoque"
+        },
+        {
+          "Titulo": "Verificação de faturas"
+        },
+        {
+          "Titulo": "Vendas: cotação e ordem"
+        },
+        {
+          "Titulo": "Remessa e picking"
+        },
+        {
+          "Titulo": "Faturamento"
+        },
+        {
+          "Titulo": "Integração com transporte"
+        }
+      ],
       "Horas": 60,
       "Concluidos": 5
     },
@@ -53,6 +185,23 @@
       "Titulo": "SAP Analytics Cloud & Smart Predict",
       "Descricao": "Construção de dashboards corporativos analíticos, planejamento financeiro integrado e uso de modelos preditivos baseados em machine learning para tomada de decisões estratégicas.",
       "ModulosCount": 5,
+      "Modulos": [
+        {
+          "Titulo": "Modelos de dados no SAC"
+        },
+        {
+          "Titulo": "Stories e visualizações"
+        },
+        {
+          "Titulo": "Planejamento financeiro"
+        },
+        {
+          "Titulo": "Smart Predict: classificação e regressão"
+        },
+        {
+          "Titulo": "Publicação de dashboards"
+        }
+      ],
       "Horas": 25,
       "Concluidos": 0
     },
@@ -61,6 +210,26 @@
       "Titulo": "SAP Fiori Elements & Floorplans",
       "Descricao": "Aceleração de desenvolvimento frontend utilizando templates padronizados do Fiori Elements (List Report, Object Page, Overview Page) baseados em anotações CDS.",
       "ModulosCount": 6,
+      "Modulos": [
+        {
+          "Titulo": "Fiori Elements: visão geral"
+        },
+        {
+          "Titulo": "List Report e Object Page"
+        },
+        {
+          "Titulo": "Anotações e metadados"
+        },
+        {
+          "Titulo": "Overview Page e Analytical List Page"
+        },
+        {
+          "Titulo": "Flexible Programming Model"
+        },
+        {
+          "Titulo": "Adaptações e extensões"
+        }
+      ],
       "Horas": 35,
       "Concluidos": 1
     },
@@ -69,6 +238,20 @@
       "Titulo": "SAP Build Apps & Low-Code/No-Code",
       "Descricao": "Criação ágil de aplicações mobile e web corporativas sem código ou com baixo código utilizando a plataforma SAP Build Apps integrada a serviços OData da BTP.",
       "ModulosCount": 4,
+      "Modulos": [
+        {
+          "Titulo": "Primeiros passos no SAP Build Apps"
+        },
+        {
+          "Titulo": "Componentes visuais e páginas"
+        },
+        {
+          "Titulo": "Lógica sem código e fórmulas"
+        },
+        {
+          "Titulo": "Integração com dados e publicação"
+        }
+      ],
       "Horas": 18,
       "Concluidos": 4
     },
@@ -77,6 +260,23 @@
       "Titulo": "Segurança e Governança em SAP BTP",
       "Descricao": "Gerenciamento de identidades, trust management, autenticação OAuth2, scopes, roles e diretrizes de conformidade corporativa para aplicações desenvolvidas na nuvem.",
       "ModulosCount": 5,
+      "Modulos": [
+        {
+          "Titulo": "Identidade e autenticação na BTP"
+        },
+        {
+          "Titulo": "Perfis e coleções de papéis"
+        },
+        {
+          "Titulo": "Proteção de dados e auditoria"
+        },
+        {
+          "Titulo": "Gestão de segredos e credenciais"
+        },
+        {
+          "Titulo": "Conformidade e governança"
+        }
+      ],
       "Horas": 20,
       "Concluidos": 0
     },
@@ -85,6 +285,26 @@
       "Titulo": "DevOps & CI/CD para SAPUI5 e ABAP",
       "Descricao": "Implementação de pipelines de integração e entrega contínua utilizando UI5 Tooling, testes automatizados (OPA5/QUnit), gclient e controle de versionamento avançado no Git.",
       "ModulosCount": 6,
+      "Modulos": [
+        {
+          "Titulo": "Git e fluxo de branches"
+        },
+        {
+          "Titulo": "Lint e testes automatizados"
+        },
+        {
+          "Titulo": "Build do SAPUI5"
+        },
+        {
+          "Titulo": "Pipelines de CI/CD na BTP"
+        },
+        {
+          "Titulo": "Transporte com gCTS e abapGit"
+        },
+        {
+          "Titulo": "Monitoramento e rollback"
+        }
+      ],
       "Horas": 30,
       "Concluidos": 2
     }

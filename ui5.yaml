@@ -11,3 +11,37 @@ framework:
     - name: sap.f
     - name: sap.ui.core
     - name: themelib_sap_horizon
+# Pacote de abertura (#39): o mesmo sap-ui-custom.js do build self-contained, sem as dependências condicionais.
+# O bundle padrão do UI5 Tooling (resolveConditional: true) leva todo módulo que algum código pode pedir um dia,
+# e o celular baixava e lia 2,5 MB antes de mostrar a lista. Aqui entra o que a lista e o detalhe usam (o detalhe abre na hora);
+# o resto continua no dist/ e o carregador do UI5 busca quando for usado (o test:dist confere que nada falta)
+builder:
+  bundles:
+    - bundleDefinition:
+        name: sap-ui-custom.js
+        defaultFileTypes: [".js", ".view.xml", ".fragment.xml", ".properties", ".json"]
+        sections:
+          - mode: raw
+            filters: ["ui5loader-autoconfig.js"]
+            resolve: true
+            sort: true
+          - mode: preload
+            filters:
+              - "com/douglas/learningportal/"
+              - "com/douglas/learningportal/**/manifest.json"
+              - "!com/douglas/learningportal/test/"
+              # As trilhas já vêm pelo modelo do manifest (model/trilhas.json); no pacote iam em dobro
+              - "!com/douglas/learningportal/model/trilhas.json"
+              - "sap/ui/core/Core.js"
+              # Módulos que a abertura pedia à parte, depois do pacote (no celular, cada ida e volta conta)
+              - "sap/ui/core/ComponentSupport.js"
+              - "sap/ui/core/date/Gregorian.js"
+              - "sap/ui/core/boot/FieldHelpEndpoint.js"
+              - "sap/ui/core/boot/KeyboardInteractionEndpoint.js"
+            resolve: true
+            resolveConditional: false
+            renderer: true
+          - mode: require
+            filters: ["sap/ui/core/Core.js"]
+      bundleOptions:
+        optimize: true

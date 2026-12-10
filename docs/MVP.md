@@ -1,12 +1,12 @@
 # MVP — Learning Portal Fiori SAP
 
-> Criado em 31/10/2026. Revisto em 03/11, 10/11, 16/11 e 18/11/2026 (revisão de 18/11, 21h40: site no ar, LCP medido no link publicado, dist enxuto, celular, ESLint e OPA5). Este arquivo é a fonte única do estado.
+> Criado em 31/10/2026. Revisto em 03/11, 10/11, 16/11, 18/11 e 09/12/2026 (revisão de 09/12: auditoria do MVP contra o código; o 9 volta a "Parcial" por 11 alertas novos do Dependabot sem decisão, e o 7 registra o PR #49. Revisão de 18/11, 21h40: site no ar, LCP medido no link publicado, dist enxuto, celular, ESLint e OPA5). Este arquivo é a fonte única do estado.
 
 **Nível:** Vitrine (N2). Os 12 critérios se aplicam.
 
-**Resumo:** 10 de 12 aplicáveis atendidos
+**Resumo:** 9 de 12 aplicáveis atendidos
 
-**Finalizado:** não — o 7 (LCP de 8,48 s no site, meta de 2,5 s) é trabalho de código, na #39. O 5 depende do responsável (conta do GoatCounter, #16, com `depende-do-responsavel`). Os 3 alertas do Dependabot seguem aceitos na [ADR-06](adr/0006-aceitar-alertas-de-desenvolvimento.md)
+**Finalizado:** não — o 7 (LCP de 8,48 s no site, meta de 2,5 s) é trabalho de código, na #39. O 5 depende do responsável (conta do GoatCounter, #16, com `depende-do-responsavel`). O 9 voltou a "Parcial" em 09/12/2026: 11 alertas novos do Dependabot (de 02 a 08/12), todos de desenvolvimento, não estão na [ADR-06](adr/0006-aceitar-alertas-de-desenvolvimento.md), que cobre só os 3 antigos. Resolver pede atualizar as dependências de desenvolvimento ou o aceite do responsável numa ADR. A publicação falhou em 25/11 (#46): o site segue com o build de 19/11
 
 ## Produto
 
@@ -33,14 +33,14 @@ Comandos rodados em 18/11/2026, na branch `feature/2026-11-18`, salvo indicaçã
 | 4 | Escopo enxuto | Atende | Dados fixos em JSON; seção "Fora do MVP" abaixo | — |
 | 5 | Medição de uso | Parcial | Código pronto: GoatCounter sem cookie, só fora de `localhost`, com o evento `abrir-trilha`; os 3 testes da medição passam no `npm test`. Falta a conta: `curl -s https://douglasabnovato.goatcounter.com/` responde 400, "no site at this domain" | #16 (responsável) |
 | 6 | Falhas tratadas | Atende | `npm test`: "busca vazia mostra o estado vazio", "sem favoritas mostra o estado vazio", "com favorita, busca vazia mostra o aviso comum", "id inexistente mostra aviso" e "falha ao carregar mostra aviso" (rota de `trilhas.json` abortada) passam; QUnit de armazenamento bloqueado em `progress.qunit.js` e `favoritos.qunit.js` | — |
-| 7 | Desempenho aceitável | Não atende | Lighthouse 12.8.2 móvel no site publicado (build do commit `dfacceb`, run 43927298915 do **Publicar**), 4 execuções: LCP 8,59 / 8,39 / 8,48 / 8,83 s. Válidas as 3 com FCP observado abaixo de 2 s: mediana **8,48 s**, TBT de 1.248 a 1.670 ms. Elemento do LCP: a faixa de boas-vindas (`#__strip0-content`) ou o texto de um card. 91% do LCP é atraso de renderização: o `sap-ui-custom.js` tem 2,3 MB (600 KB com gzip) e o texto só aparece depois de o UI5 rodar | #39 |
+| 7 | Desempenho aceitável | Não atende | Lighthouse 12.8.2 móvel no site publicado (build do commit `dfacceb`, run 43927298915 do **Publicar**), 4 execuções: LCP 8,59 / 8,39 / 8,48 / 8,83 s. Válidas as 3 com FCP observado abaixo de 2 s: mediana **8,48 s**, TBT de 1.248 a 1.670 ms. Elemento do LCP: a faixa de boas-vindas (`#__strip0-content`) ou o texto de um card. 91% do LCP é atraso de renderização: o `sap-ui-custom.js` tem 2,3 MB (600 KB com gzip) e o texto só aparece depois de o UI5 rodar Na sprint, em 08/12/2026 (PR #49, Refs #39): a faixa de abertura em HTML vem antes do UI5, o bootstrap foi para o fim do `body`, e o `sap-ui-custom.js` passou de 2.502.602 para 2.322.499 bytes (593.493 com gzip). Medida local do PR, que não é Lighthouse: LCP de 7.220 ms para cerca de 290 ms. No ar segue o build de 19/11: `curl -sI .../resources/sap-ui-custom.js`, 09/12/2026: `Content-Length: 2333478`, `Last-Modified` 19/11; o **Publicar** falhou em 25/11 (#46). Remedir no site depois do merge na `main` e da publicação | #39, #46 |
 | 8 | Acessibilidade básica | Atende | `npm test`: axe (WCAG 2.1 A e AA) sem violações na lista com as 11 trilhas reais em 1280 px, no detalhe, na trilha inexistente e na lista em 375 px (celular); detalhe aberto só com Tab e Enter; foco visível conferido no anel que o UI5 desenha (`.sapMFocusable::before`); lista de ordenação abre pelo teclado e fecha com Esc. No celular (375 px), nenhum elemento visível passa da borda na lista e no detalhe; a checagem achou o título cortado em "Minha jornada de apre..." e ele passou a quebrar a linha (#31). Lighthouse no site: acessibilidade 100 nas 4 execuções. O app não tem tema escuro próprio (só `sap_horizon`, sem `prefers-color-scheme`), então a segunda passada do axe é a do celular | — |
-| 9 | Segurança e conformidade | Atende | `npm audit --omit=dev`: 0 vulnerabilidades (18/11/2026). `gh api "repos/douglasabnovato/learning-portal-fiori-sap/dependabot/alerts?state=open&per_page=100"` em 18/11/2026: 3 abertos (#1 `@sigstore/core`, #2 `sigstore` e #20 `minimatch`), os 3 na [ADR-06](adr/0006-aceitar-alertas-de-desenvolvimento.md), de desenvolvimento, fora do `dist/`. O ESLint novo não muda o `npm audit` completo (25 antes e depois). Sem segredo no código; sem dado pessoal (progresso e favoritos só no navegador) | #35 |
+| 9 | Segurança e conformidade | Parcial | `npm audit --omit=dev`: 0 vulnerabilidades (18/11/2026). `gh api "repos/douglasabnovato/learning-portal-fiori-sap/dependabot/alerts?state=open&per_page=100"` em 18/11/2026: 3 abertos (#1 `@sigstore/core`, #2 `sigstore` e #20 `minimatch`), os 3 na [ADR-06](adr/0006-aceitar-alertas-de-desenvolvimento.md), de desenvolvimento, fora do `dist/`. **Em 09/12/2026, 14 abertos**, todos de desenvolvimento: além dos 3, 9 do `tar` (#21 a #23 e #25 a #30, 8 altos), o #31 (`minimatch`) e o #32 (`terser`), de 02 a 08/12, com versão corrigida e **sem decisão** (a ADR-06 não os cobre). Pela régua de 16/11, o 9 fica "Parcial" até a atualização ou uma ADR. O ESLint novo não muda o `npm audit` completo (25 antes e depois). Sem segredo no código; sem dado pessoal (progresso e favoritos só no navegador) | #35 |
 | 10 | Entrega confiável | Atende | `gh api repos/douglasabnovato/learning-portal-fiori-sap/rules/branches/main` em 18/11/2026: `deletion`, `non_fast_forward`, `pull_request` e `required_status_checks`; o ruleset `principal-protegida` exige o check `verificar` | — |
-| 11 | Testes dos fluxos críticos | Atende | `npm run lint`: 0 problemas. `npm test`: 49 asserções QUnit, 3 do OPA5 e 33 checagens no navegador, nenhuma pulada, sem esperas fixas (#33); 3 execuções seguidas verdes, em 34, 33 e 32 s (antes: 67 e 85 s). `npm run build` e `npm run test:dist`: 8 checagens no `dist/` servido em `/learning-portal-fiori-sap/`. O CI roda lint, testes, build e `test:dist` no job `verificar` | — |
+| 11 | Testes dos fluxos críticos | Atende | `npm run lint`: 0 problemas. `npm test`: 49 asserções QUnit, 3 do OPA5 e 33 checagens no navegador (em 08/12/2026, com a lista de módulos da #20: 63 asserções QUnit, 3 do OPA5 e 41 checagens, entre elas os nomes dos módulos inteiros a 320 px, o anúncio polido de "Concluir módulo" e "Desfazer" para o leitor de tela, a lista sem `aria-live` e o axe no detalhe a 375 px), nenhuma pulada, sem esperas fixas (#33); 3 execuções seguidas verdes, em 34, 33 e 32 s (antes: 67 e 85 s). `npm run build` e `npm run test:dist`: 8 checagens no `dist/` servido em `/learning-portal-fiori-sap/`. O CI roda lint, testes, build e `test:dist` no job `verificar` | — |
 | 12 | Documentação honesta | Atende | README: `npm start`, `npm run lint`, `npm test`, `npm run build` e `npm run test:dist` conferidos contra o `package.json`; o link do site responde 200 e abre o portal. `docs/DEPLOY.md` com o estado de 18/11/2026 e o tamanho do `dist/` | — |
 
-**Atendidos:** 1, 2, 3, 4, 6, 8, 9, 10, 11 e 12. **Parcial:** 5. **Não atende:** 7.
+**Atendidos:** 1, 2, 3, 4, 6, 8, 10, 11 e 12. **Parciais:** 5 e 9. **Não atende:** 7.
 
 **Por que "Finalizado: não":** o 7 não depende do responsável; o site está no ar e o LCP medido passa da meta. A causa e o plano estão na #39. O 5 depende da conta (#16).
 
@@ -56,11 +56,12 @@ Comandos rodados em 18/11/2026, na branch `feature/2026-11-18`, salvo indicaçã
 | 6 | Medição sem cookie | Código feito em 10/11/2026; conta com o responsável (#16) |
 | 7 | Favoritos e estado vazio corrigido | Feito em 16/11/2026 (#18, fecha no merge da `main`) |
 | 8 | axe, foco visível e Esc no teste do navegador | Feito em 16/11/2026 |
-| 9 | Medir LCP no ar | Medido em 18/11/2026: 8,48 s (#15); baixar para 2,5 s na #39 |
+| 9 | Medir LCP no ar | Medido em 18/11/2026: 8,48 s (#15); baixar para 2,5 s na #39. A correção do PR #49 está na sprint (08/12); a medida no site espera o merge na `main` e a publicação (#46) |
 | 10 | Esperas por condição no teste do navegador | Feito em 18/11/2026 (#33) |
 | 11 | Celular (375 px) no teste do navegador | Feito em 18/11/2026 (#31) |
 | 12 | `dist/` enxuto e teste do build no subcaminho | Feito em 18/11/2026 (#30) |
 | 13 | ESLint e OPA5 no CI | Feito em 18/11/2026 (#19) |
+| 14 | Lista de módulos no detalhe da trilha | Feito em 08/12/2026 na sprint `developer/sprint-2026-12-10` (#20); chega ao site depois do merge na `main` e da publicação |
 
 ## 3. Fora do MVP
 
@@ -74,6 +75,8 @@ OData real, SAP BTP, autenticação e gráficos.
 
 ## Histórico
 
+- 09/12/2026: auditoria do MVP contra o código e o GitHub. O 9 volta a "Parcial": `gh api ".../dependabot/alerts?state=open&per_page=100"` dá 14 abertos, e 11 (de 02 a 08/12: `tar`, `minimatch` e `terser`) não estão na ADR-06. O 7 segue "Não atende" e registra o PR #49 (faixa em HTML e pacote menor, na sprint) e a publicação parada desde 25/11 (#46). **Resumo:** 10 → 9 de 12. **Finalizado:** segue não.
+- 08/12/2026: lista de módulos no detalhe (#20), na sprint. O critério 11 ganhou os números novos do `npm test`; os outros critérios não mudam.
 - 20/11/2026: bloco Produto padronizado, sem mudar critérios.
 
 ### Revisão de 16/11/2026, 14h50 (antes da revisão de 18/11)

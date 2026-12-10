@@ -5,7 +5,7 @@
     "start": "ui5 serve --open index.html",
     "lint": "eslint .",
     "test": "node test/run-qunit.cjs",
-    "build": "ui5 build self-contained --all --clean-dest && node scripts/enxugar-dist.cjs",
+    "build": "ui5 build self-contained --all --clean-dest --exclude-task generateStandaloneAppBundle && node scripts/enxugar-dist.cjs",
     "test:dist": "node test/run-dist.cjs"
   },
   "keywords": [],
