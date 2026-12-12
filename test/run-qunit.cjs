@@ -273,7 +273,8 @@ async function main() {
     const posicoes = (p) => p.evaluate(() => {
       const caixa = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); const r = rg.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; };
       document.querySelectorAll("*").forEach((e) => { if (e.scrollTop) e.scrollTop = 0; });
-      const aviso = document.querySelector(".lpAbertura__aviso") || document.querySelector(".sapMMsgStrip .sapMText, .sapMMsgStripMessage");
+      /* O texto da mensagem (o ícone, à esquerda, entra só com o UI5) */
+      const aviso = document.querySelector(".lpAbertura__avisoTexto");
       return { h1: caixa(document.querySelector("h1")), aviso: caixa(aviso) };
     });
     const alinhada = async (largura) => {
@@ -312,7 +313,7 @@ async function main() {
         const sf = document.querySelector('[id$="--searchField"]');
         return { buscaNaBarra: naBarra('[id$="--searchField"]'), buscaLarg: sf ? Math.round(sf.getBoundingClientRect().width) : 0,
           rotulosOk: naBarra('[id$="--statusLabel"]') === naBarra('[id$="--statusFilter"]') && naBarra('[id$="--sortLabel"]') === naBarra('[id$="--sortSelect"]'),
-          h1: x(document.querySelector("h1")), aviso: x(document.querySelector(".sapMMsgStrip")),
+          h1: x(document.querySelector("h1")), aviso: x(document.querySelector(".lpAbertura__aviso")),
           cardEsq: Math.min(...cards.map(x)), cardDir: Math.round(Math.max(...cards.map((c) => c.getBoundingClientRect().right))),
           largura: document.documentElement.scrollWidth, cont: document.querySelector('[id$="--mainPage-cont"]').scrollWidth };
       });
@@ -365,6 +366,17 @@ async function main() {
     };
     checks.push(["com o UI5, a faixa sai e fica um só h1 (lista)", await semFaixa("", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
     checks.push(["com o UI5, a faixa sai e fica um só h1 (detalhe direto)", await semFaixa("#/trilha/4", (p) => p.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 }))]);
+    /* Link de uma trilha e volta à lista: a faixa não tem o texto, o adotar cria título, subtítulo e mensagem; a mensagem
+       tem o role="note" e o ícone, como na abertura pela lista (R19 QA #68, ação 1) */
+    const voltaDoLink = await a11y.newPage();
+    await voltaDoLink.goto(`${BASE}/index.html#/trilha/4`);
+    await voltaDoLink.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
+    await voltaDoLink.evaluate(() => { window.location.hash = ""; });
+    await voltaDoLink.waitForSelector(".sapFCard", { timeout: 60000 });
+    const msgVolta = await voltaDoLink.evaluate(() => [...document.querySelectorAll(".lpAbertura__aviso")].map((e) => [e.getAttribute("role"), e.querySelectorAll(".lpAbertura__icone").length, !!e.querySelector(".lpAbertura__avisoTexto")?.textContent]));
+    if (JSON.stringify(msgVolta) !== JSON.stringify([["note", 1, true]])) console.log(`  mensagem na volta do link de trilha: ${JSON.stringify(msgVolta)}`);
+    checks.push(["link de trilha e volta à lista: mensagem com role note, ícone e texto", JSON.stringify(msgVolta) === JSON.stringify([["note", 1, true]])]);
+    await voltaDoLink.close();
     checks.push(["com o UI5, a faixa sai (trilha inexistente)", await semFaixa("#/trilha/999", (p) => p.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 }), 0)]);
     checks.push(["com o UI5, a faixa sai e fica um só h1 (rota desconhecida)", await semFaixa("#/rota-que-nao-existe", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
     /* Lista abre no topo (#50): o foco automático do primeiro quadro não rola a página; o título fica na tela a 375×640 e a 1280×600 (telas baixas, onde o link "Continuar" fica abaixo da dobra) */
