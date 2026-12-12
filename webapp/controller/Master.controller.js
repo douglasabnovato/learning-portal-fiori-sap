@@ -86,7 +86,7 @@ sap.ui.define([
             var oLugar = this.byId("abertura").getDomRef();
             if (oLugar) {
                 var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
-                var oInfo = IconPool.getIconInfo("message-information");
+                var oInfo = IconPool.getIconInfo("information");
                 abertura.adotar(oLugar, {
                     titulo: oBundle.getText("welcomeTitle"),
                     subtitulo: oBundle.getText("welcomeSubtitle"),
