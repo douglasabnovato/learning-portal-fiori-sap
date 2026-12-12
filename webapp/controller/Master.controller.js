@@ -10,8 +10,9 @@ sap.ui.define([
     "../model/formatter",
     "../model/resumo",
     "../model/favoritos",
-    "../model/abertura"
-], function (Controller, UIComponent, JSONModel, Filter, FilterOperator, Sorter, MessageToast, formatter, resumo, favoritos, abertura) {
+    "../model/abertura",
+    "sap/ui/core/IconPool"
+], function (Controller, UIComponent, JSONModel, Filter, FilterOperator, Sorter, MessageToast, formatter, resumo, favoritos, abertura, IconPool) {
     "use strict";
 
     return Controller.extend("com.douglas.learningportal.controller.Master", {
@@ -57,7 +58,7 @@ sap.ui.define([
                 return;
             }
             this.byId("mainPage").scrollTo(0, 0);
-            var oTitulo = this.byId("welcomeTitle").getDomRef();
+            var oTitulo = this._titulo();
             if (oTitulo) {
                 oTitulo.setAttribute("tabindex", "-1");
                 oTitulo.focus({ preventScroll: true });
@@ -73,15 +74,31 @@ sap.ui.define([
                 this._iRolagem = oCont.scrollTop;
                 this._iAltura = oCont.scrollHeight;
             }
-            var oTitulo = this.byId("welcomeTitle").getDomRef();
+            var oTitulo = this._titulo();
             if (oTitulo && document.activeElement === oTitulo) {
                 oTitulo.blur();
             }
         },
 
-        /* A faixa de abertura do index.html sai quando a lista é pintada, com o título do UI5 no mesmo lugar (#39) */
+        /* Título, subtítulo e boas-vindas da lista são os nós da faixa do index.html, trazidos para a página (#39): o UI5 não
+           pinta uma cópia deles, e o elemento do LCP segue o da faixa. Depois, o resto da faixa (a barra) sai */
         onAfterRendering: function () {
+            var oLugar = this.byId("abertura").getDomRef();
+            if (oLugar) {
+                var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+                var oInfo = IconPool.getIconInfo("message-information");
+                abertura.adotar(oLugar, {
+                    titulo: oBundle.getText("welcomeTitle"),
+                    subtitulo: oBundle.getText("welcomeSubtitle"),
+                    mensagem: oBundle.getText("welcomeMessage")
+                }, this.createId("welcomeTitle"), oInfo && { conteudo: oInfo.content, fonte: oInfo.fontFamily });
+            }
             abertura.tirar();
+        },
+
+        /* O h1 da lista (o da faixa, com o id welcomeTitle): o foco da primeira abertura vai para ele (#50) */
+        _titulo: function () {
+            return document.getElementById(this.createId("welcomeTitle"));
         },
 
         /* Recalcula contagem e resumo a partir das trilhas atuais */

@@ -273,7 +273,8 @@ async function main() {
     const posicoes = (p) => p.evaluate(() => {
       const caixa = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); const r = rg.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; };
       document.querySelectorAll("*").forEach((e) => { if (e.scrollTop) e.scrollTop = 0; });
-      const aviso = document.querySelector(".lpAbertura__aviso") || document.querySelector(".sapMMsgStrip .sapMText, .sapMMsgStripMessage");
+      /* O texto da mensagem (o ícone, à esquerda, entra só com o UI5) */
+      const aviso = document.querySelector(".lpAbertura__avisoTexto");
       return { h1: caixa(document.querySelector("h1")), aviso: caixa(aviso) };
     });
     const alinhada = async (largura) => {
@@ -312,7 +313,7 @@ async function main() {
         const sf = document.querySelector('[id$="--searchField"]');
         return { buscaNaBarra: naBarra('[id$="--searchField"]'), buscaLarg: sf ? Math.round(sf.getBoundingClientRect().width) : 0,
           rotulosOk: naBarra('[id$="--statusLabel"]') === naBarra('[id$="--statusFilter"]') && naBarra('[id$="--sortLabel"]') === naBarra('[id$="--sortSelect"]'),
-          h1: x(document.querySelector("h1")), aviso: x(document.querySelector(".sapMMsgStrip")),
+          h1: x(document.querySelector("h1")), aviso: x(document.querySelector(".lpAbertura__aviso")),
           cardEsq: Math.min(...cards.map(x)), cardDir: Math.round(Math.max(...cards.map((c) => c.getBoundingClientRect().right))),
           largura: document.documentElement.scrollWidth, cont: document.querySelector('[id$="--mainPage-cont"]').scrollWidth };
       });

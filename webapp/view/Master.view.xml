@@ -8,13 +8,10 @@
     <Page id="mainPage" title="{i18n>appTitle}" class="sapUiContentPadding">
         <content>
             <VBox class="sapUiResponsiveContentPadding">
-                <VBox class="sapUiMediumMarginBottom">
-                    <!-- wrapping: no celular (375 px) o título quebra a linha em vez de cortar em "Minha jornada de apre..." (#31) -->
-                    <Title id="welcomeTitle" text="{i18n>welcomeTitle}" level="H1" titleStyle="H2" wrapping="true" class="sapUiSmallMarginBottom" />
-                    <Text text="{i18n>welcomeSubtitle}" />
-                </VBox>
-
-                <MessageStrip text="{i18n>welcomeMessage}" type="Information" showIcon="true" class="sapUiMediumMarginBottom" />
+                <!-- Título, subtítulo e boas-vindas (#39): são os próprios nós da faixa do index.html, trazidos para cá pelo controller
+                     (model/abertura.js). O UI5 não pinta uma cópia: uma cópia 1 px maior virava o elemento do LCP, só depois do
+                     sap-ui-custom.js. preferDOM guarda os nós nas novas renderizações da página -->
+                <core:HTML id="abertura" content="&lt;div class=&quot;lpAbertura lpAbertura--naPagina&quot;&gt;&lt;/div&gt;" preferDOM="true" />
 
                 <!-- Resumo da jornada: números calculados dos módulos (model/resumo.js) -->
                 <VBox id="summary" visible="{= ${/LoadError} !== true }" class="sapUiMediumMarginBottom">
