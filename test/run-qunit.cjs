@@ -366,6 +366,17 @@ async function main() {
     };
     checks.push(["com o UI5, a faixa sai e fica um só h1 (lista)", await semFaixa("", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
     checks.push(["com o UI5, a faixa sai e fica um só h1 (detalhe direto)", await semFaixa("#/trilha/4", (p) => p.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 }))]);
+    /* Link de uma trilha e volta à lista: a faixa não tem o texto, o adotar cria título, subtítulo e mensagem; a mensagem
+       tem o role="note" e o ícone, como na abertura pela lista (R19 QA #68, ação 1) */
+    const voltaDoLink = await a11y.newPage();
+    await voltaDoLink.goto(`${BASE}/index.html#/trilha/4`);
+    await voltaDoLink.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
+    await voltaDoLink.evaluate(() => { window.location.hash = ""; });
+    await voltaDoLink.waitForSelector(".sapFCard", { timeout: 60000 });
+    const msgVolta = await voltaDoLink.evaluate(() => [...document.querySelectorAll(".lpAbertura__aviso")].map((e) => [e.getAttribute("role"), e.querySelectorAll(".lpAbertura__icone").length, !!e.querySelector(".lpAbertura__avisoTexto")?.textContent]));
+    if (JSON.stringify(msgVolta) !== JSON.stringify([["note", 1, true]])) console.log(`  mensagem na volta do link de trilha: ${JSON.stringify(msgVolta)}`);
+    checks.push(["link de trilha e volta à lista: mensagem com role note, ícone e texto", JSON.stringify(msgVolta) === JSON.stringify([["note", 1, true]])]);
+    await voltaDoLink.close();
     checks.push(["com o UI5, a faixa sai (trilha inexistente)", await semFaixa("#/trilha/999", (p) => p.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 }), 0)]);
     checks.push(["com o UI5, a faixa sai e fica um só h1 (rota desconhecida)", await semFaixa("#/rota-que-nao-existe", (p) => p.waitForSelector(".sapFCard", { timeout: 60000 }))]);
     /* Lista abre no topo (#50): o foco automático do primeiro quadro não rola a página; o título fica na tela a 375×640 e a 1280×600 (telas baixas, onde o link "Continuar" fica abaixo da dobra) */

@@ -40,6 +40,7 @@ sap.ui.define([], function () {
                     oTexto.appendChild(oDoc.createElement("p"));
                     var oAviso = oDoc.createElement("p");
                     oAviso.className = "lpAbertura__aviso";
+                    oAviso.setAttribute("role", "note");
                     var oAvisoTexto = oDoc.createElement("span");
                     oAvisoTexto.className = "lpAbertura__avisoTexto";
                     oAviso.appendChild(oAvisoTexto);
