@@ -20,15 +20,19 @@
     <!-- Faixa de abertura (#39): no celular o UI5 levava segundos para pintar o título. Estes estilos pequenos vêm no próprio HTML,
          para a faixa aparecer antes do sap-ui-custom.js; as medidas seguem a página da lista do UI5 (barra de 40 px com o texto a 4 px da borda,
          conteúdo colado na borda, como o UI5 pinta hoje), para o texto não pular na troca (R19 UX/UI) -->
-    <!-- Fonte 72 da faixa desde a 1ª pintura (#39): com o Arial no começo, o título trazido para a lista saía 1 px mais largo
-         na 72 e virava um candidato novo a LCP. São os mesmos arquivos do tema (23 KB cada), pedidos já no início -->
+    <!-- Fonte 72 da faixa (#39): os mesmos arquivos do tema (23 KB cada), pedidos já no início. Com swap, o texto aparece logo
+         numa reserva (Arial ajustada às medidas da 72) e troca para a 72 sem mudar de lugar; no 3G lento, com block, a faixa ficava
+         ~1,7 s sem texto (R19 UX/UI #68, nota 2). A reserva fica um pouco MAIS larga que a 72 (0,1 a 0,6%) e com a mesma altura de
+         linha: o título trazido para a lista, já na 72, não pode sair maior que a 1ª pintura, senão vira um candidato novo a LCP -->
     <link rel="preload" href="resources/sap/ui/core/themes/sap_horizon/fonts/72-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="resources/sap/ui/core/themes/sap_horizon/fonts/72-Bold.woff2" as="font" type="font/woff2" crossorigin>
     <style>
-        @font-face { font-family: "72"; font-style: normal; font-weight: 400; font-display: block; src: url("resources/sap/ui/core/themes/sap_horizon/fonts/72-Regular.woff2") format("woff2"); }
-        @font-face { font-family: "72"; font-style: normal; font-weight: 700; font-display: block; src: url("resources/sap/ui/core/themes/sap_horizon/fonts/72-Bold.woff2") format("woff2"); }
+        @font-face { font-family: "72"; font-style: normal; font-weight: 400; font-display: swap; src: url("resources/sap/ui/core/themes/sap_horizon/fonts/72-Regular.woff2") format("woff2"); }
+        @font-face { font-family: "72"; font-style: normal; font-weight: 700; font-display: swap; src: url("resources/sap/ui/core/themes/sap_horizon/fonts/72-Bold.woff2") format("woff2"); }
+        @font-face { font-family: "72-reserva"; font-weight: 400; src: local("Arial"), local("ArialMT"); size-adjust: 99%; ascent-override: 91.5%; descent-override: 22%; line-gap-override: 1.36%; }
+        @font-face { font-family: "72-reserva"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial"); size-adjust: 100.5%; ascent-override: 91.5%; descent-override: 22%; line-gap-override: 1.36%; }
         body { margin: 0; background: #f5f6f7; }
-        .lpAbertura { font-family: "72", "72full", Arial, Helvetica, sans-serif; color: #131e29; }
+        .lpAbertura { font-family: "72", "72full", "72-reserva", Arial, Helvetica, sans-serif; color: #131e29; }
         .lpAbertura__barra { height: 2.5rem; padding: 0 0.25rem; background: #fff; display: flex; align-items: center; font-size: 1rem; font-weight: bold; }
         /* Margem de 1rem como o sapUiContentPadding da página da lista (#51) */
         .lpAbertura__texto { padding: 1rem; }
