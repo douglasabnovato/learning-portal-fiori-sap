@@ -10,7 +10,7 @@ O projeto simula um **portal de aprendizagem tecnológica**, permitindo visualiz
 
 **No ar:** https://douglasabnovato.github.io/learning-portal-fiori-sap/. O site ainda serve o build de 19/11/2026, porque a publicação falhou em 25/11 ([#46](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/46)).
 
-Critérios, testes e medições: [docs/MVP.md](docs/MVP.md). O que falta: [issues abertas](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues). Ciclos anteriores: [docs/HISTORICO.md](docs/HISTORICO.md).
+Critérios, testes e medições: [docs/MVP.md](docs/MVP.md). O que falta: [issues abertas](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues). Ciclos anteriores: [docs/HISTORICO.md](docs/HISTORICO.md). Documentação: [arquitetura](docs/ARQUITETURA.md), [plano de ação](docs/PLANO-DE-ACAO.md) e [publicação](docs/DEPLOY.md).
 
 ## 🎯 Objetivo do Projeto
 
