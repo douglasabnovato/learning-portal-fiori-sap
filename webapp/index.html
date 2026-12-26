@@ -4,6 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Portal de trilhas de estudo em SAPUI5, Fiori, ABAP Cloud, BTP e IA.">
+    <link rel="icon" href="icone.svg" type="image/svg+xml">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:title" content="Learning Portal Fiori SAP">
+    <meta property="og:description" content="Portal de trilhas de estudo em SAPUI5, Fiori, ABAP Cloud, BTP e IA.">
+    <meta property="og:url" content="https://douglasabnovato.github.io/learning-portal-fiori-sap/">
+    <meta property="og:image" content="https://douglasabnovato.github.io/learning-portal-fiori-sap/cartao.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Learning Portal Fiori SAP: trilhas de estudo com o seu progresso">
+    <meta name="twitter:card" content="summary_large_image">
     <title>Learning Portal Fiori SAP</title>
     <!-- Medição sem cookie (GoatCounter, decisão D5 de 10/11/2026): só no site publicado; dev e testes rodam em localhost -->
     <script>
@@ -18,12 +29,24 @@
         })();
     </script>
     <!-- Faixa de abertura (#39): no celular o UI5 levava segundos para pintar o título. Estes estilos pequenos vêm no próprio HTML,
-         para a faixa aparecer antes do sap-ui-custom.js; as medidas seguem a página da lista do UI5 (barra de 40 px com o texto a 4 px da borda,
+         para a faixa aparecer antes do sap-ui-custom.js; as medidas seguem a página da lista do UI5 (barra de 40 px com o texto a 16 px da borda, alinhado ao conteúdo,
          conteúdo colado na borda, como o UI5 pinta hoje), para o texto não pular na troca (R19 UX/UI) -->
+    <!-- Fonte 72 da faixa (#39): os mesmos arquivos do tema (23 KB cada), pedidos já no início. Com swap, o texto aparece logo
+         numa reserva (Arial ajustada às medidas da 72) e troca para a 72 sem mudar de lugar; no 3G lento, com block, a faixa ficava
+         ~1,7 s sem texto (R19 UX/UI #68, nota 2). A reserva fica um pouco MAIS larga que a 72 (0,1 a 0,6%) e com a mesma altura de
+         linha: o título trazido para a lista, já na 72, não pode sair maior que a 1ª pintura, senão vira um candidato novo a LCP.
+         A família tem nome próprio, "72-faixa" (#70): o library.css do tema declara a "72" de novo, sem font-display, e o texto
+         sumia por até 3 s quando a fonte chegava depois do tema. Por isso a "72" também não entra na pilha da faixa -->
+    <link rel="preload" href="resources/sap/ui/core/themes/sap_horizon/fonts/72-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="resources/sap/ui/core/themes/sap_horizon/fonts/72-Bold.woff2" as="font" type="font/woff2" crossorigin>
     <style>
+        @font-face { font-family: "72-faixa"; font-style: normal; font-weight: 400; font-display: swap; src: url("resources/sap/ui/core/themes/sap_horizon/fonts/72-Regular.woff2") format("woff2"); }
+        @font-face { font-family: "72-faixa"; font-style: normal; font-weight: 700; font-display: swap; src: url("resources/sap/ui/core/themes/sap_horizon/fonts/72-Bold.woff2") format("woff2"); }
+        @font-face { font-family: "72-reserva"; font-weight: 400; src: local("Arial"), local("ArialMT"); size-adjust: 99%; ascent-override: 91.5%; descent-override: 22%; line-gap-override: 1.36%; }
+        @font-face { font-family: "72-reserva"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial"); size-adjust: 100.5%; ascent-override: 91.5%; descent-override: 22%; line-gap-override: 1.36%; }
         body { margin: 0; background: #f5f6f7; }
-        .lpAbertura { font-family: "72", "72full", Arial, Helvetica, sans-serif; color: #131e29; }
-        .lpAbertura__barra { height: 2.5rem; padding: 0 0.25rem; background: #fff; display: flex; align-items: center; font-size: 1rem; font-weight: bold; }
+        .lpAbertura { font-family: "72-faixa", "72-reserva", Arial, Helvetica, sans-serif; color: #131e29; }
+        .lpAbertura__barra { height: 2.5rem; padding: 0 1rem; background: #fff; display: flex; align-items: center; font-size: 1rem; font-weight: bold; }
         /* Margem de 1rem como o sapUiContentPadding da página da lista (#51) */
         .lpAbertura__texto { padding: 1rem; }
         .lpAbertura h1 { margin: 0 0 1.3rem; font-size: 2rem; font-weight: bold; line-height: 1.15; }
@@ -38,7 +61,7 @@
         <div class="lpAbertura__texto">
             <h1>Minha jornada de aprendizado</h1>
             <p>Continue sua formação em tecnologia SAP e acompanhe seu progresso.</p>
-            <p class="lpAbertura__aviso">Bem-vindo ao Learning Portal! Aqui você acompanha suas trilhas de formação em SAPUI5, Fiori, ABAP Cloud, BTP e Inteligência Artificial.</p>
+            <p class="lpAbertura__aviso" role="note"><span class="lpAbertura__avisoTexto">Bem-vindo ao Learning Portal! Aqui você acompanha suas trilhas de formação em SAPUI5, Fiori, ABAP Cloud, BTP e Inteligência Artificial.</span></p>
         </div>
     </div>
     <script>

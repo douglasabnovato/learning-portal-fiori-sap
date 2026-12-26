@@ -3,6 +3,10 @@
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m">
     <Page id="detailPage" title="{i18n>detailPageTitle}" showNavButton="true" navButtonPress=".onNavBack" navButtonTooltip="{i18n>backButton}">
+        <!-- Marcos da página: o conteúdo é o "main" e a barra é o "banner"; sem isto, o axe acusava o texto fora de marco -->
+        <landmarkInfo>
+            <PageAccessibleLandmarkInfo rootRole="None" headerRole="Banner" contentRole="Main" />
+        </landmarkInfo>
         <content>
             <!-- Carregamento só na área do conteúdo, até os dados chegarem (R19 UX/UI #59): sem ele, com as trilhas atrasadas, a página
                  ficava só com a barra e um fundo vazio; com o busy na Page inteira, a camada de bloqueio cobria também o "Voltar".

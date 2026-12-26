@@ -30,6 +30,17 @@
     overflow-anchor: none;
 }
 
+/* Título da barra da lista alinhado ao conteúdo, a 1rem da borda (o UI5 o deixa a 0,25rem); a faixa do index.html usa a mesma medida */
+[id$="--mainPage-intHeader"] .sapMBarPH {
+    padding-left: 1rem;
+    box-sizing: border-box;
+}
+
+/* O sap.m.Shell desenha um <header> próprio, vazio aqui (sem logo nem título): era um segundo "banner" para o leitor de tela */
+.sapMShellHeader {
+    display: none;
+}
+
 /* Carregamento do detalhe direto (#59): entra só depois de 300 ms (vindo da lista, os dados já estão prontos e ele não chega a
    aparecer) e não recebe foco; o círculo gira, exceto com movimento reduzido */
 .lpCarregando {
@@ -51,3 +62,13 @@
 @media (prefers-reduced-motion: reduce) {
     .lpCarregando::before { animation: none; }
 }
+
+/* Faixa de abertura dentro da lista (#39): os nós da faixa do index.html viram o topo da página (model/abertura.js).
+   O espaço em volta vem da página (sapUiContentPadding), e a mensagem guarda os 2rem de baixo que o MessageStrip tinha */
+.lpAbertura--naPagina .lpAbertura__texto { padding: 0; }
+.lpAbertura--naPagina .lpAbertura__aviso { margin-bottom: 2rem; }
+/* Ícone de informação no lugar do ícone do MessageStrip, no espaço de 2,5rem à esquerda que a faixa já reservava */
+.lpAbertura__aviso { position: relative; }
+.lpAbertura__icone { position: absolute; left: 0.75rem; top: 0.4375rem; font-size: 1rem; line-height: 1.125rem; color: var(--sapInformativeElementColor, #0070f2); }
+/* Foco da primeira abertura no título (#50): é foco por código (tabindex -1), sem contorno, como no Title do UI5 */
+.lpAbertura h1[tabindex="-1"]:focus { outline: none; }
