@@ -75,6 +75,7 @@ OData real, SAP BTP, autenticação e gráficos.
 
 ## Histórico
 
+- 25/12/2026, 21h30: correções compatíveis no `package-lock.json`, ícone e cartão de compartilhamento, só na branch de trabalho; os alertas só fecham quando isso chegar à `main`. Dos 30 abertos hoje, saem 6 e ficam 24, todos de desenvolvimento. Nenhum critério muda.
 - 09/12/2026: auditoria do MVP contra o código e o GitHub. O 9 volta a "Parcial": `gh api ".../dependabot/alerts?state=open&per_page=100"` dá 14 abertos, e 11 (de 02 a 08/12: `tar`, `minimatch` e `terser`) não estão na ADR-06. O 7 segue "Não atende" e registra o PR #49 (faixa em HTML e pacote menor, na sprint) e a publicação parada desde 25/11 (#46). **Resumo:** 10 → 9 de 12. **Finalizado:** segue não.
 - 08/12/2026: lista de módulos no detalhe (#20), na sprint. O critério 11 ganhou os números novos do `npm test`; os outros critérios não mudam.
 - 20/11/2026: bloco Produto padronizado, sem mudar critérios.
