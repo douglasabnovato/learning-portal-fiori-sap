@@ -6,6 +6,10 @@
     xmlns:card="sap.f.cards"
     xmlns:core="sap.ui.core">
     <Page id="mainPage" title="{i18n>appTitle}" class="sapUiContentPadding">
+        <!-- Marcos da página: o conteúdo é o "main" e a barra é o "banner"; sem isto, o axe acusava o texto fora de marco -->
+        <landmarkInfo>
+            <PageAccessibleLandmarkInfo rootRole="None" headerRole="Banner" contentRole="Main" />
+        </landmarkInfo>
         <content>
             <VBox class="sapUiResponsiveContentPadding">
                 <!-- Título, subtítulo e boas-vindas (#39): são os próprios nós da faixa do index.html, trazidos para cá pelo controller
@@ -97,7 +101,8 @@
 
                 <f:GridContainer id="trilhasGrid" items="{/Trilhas}" snapToRow="false" ariaLabelledBy="trilhasTitle">
                     <f:layout>
-                        <f:GridContainerSettings columnSize="20rem" gap="1rem" />
+                        <!-- As colunas crescem até preencher a linha: com os 20rem fixos sobrava um vazio à direita -->
+                        <f:GridContainerSettings minColumnSize="20rem" maxColumnSize="auto" gap="1rem" />
                     </f:layout>
                     <f:layoutS>
                         <f:GridContainerSettings columnSize="100%" gap="0.5rem" />

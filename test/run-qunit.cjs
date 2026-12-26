@@ -232,6 +232,11 @@ async function main() {
       await semAnimacao(p);
       return (await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations;
     };
+    /* Marcos: regras de boa prática que o conjunto WCAG acima não inclui (um "main", um "banner" e nada fora deles) */
+    const marcos = async (p) => {
+      await semAnimacao(p);
+      return (await new AxeBuilder({ page: p }).withRules(["region", "landmark-one-main", "landmark-unique", "landmark-no-duplicate-banner"]).analyze()).violations;
+    };
     const semViolacoes = (nome, v) => {
       if (v.length) console.log(`  axe em ${nome}: ${v.map((x) => `${x.id} (${x.nodes.length})`).join(", ")}`);
       return v.length === 0;
@@ -240,10 +245,12 @@ async function main() {
     await ax.goto(`${BASE}/index.html`);
     await ax.waitForSelector(".sapFCard", { timeout: 60000 });
     checks.push(["axe sem violações na lista (11 trilhas, 1280 px)", await ate(async () => (await ax.locator(".sapFCard").count()) === 11) && semViolacoes("lista", await axe(ax))]);
+    checks.push(["marcos sem falha na lista", semViolacoes("lista (marcos)", await marcos(ax))]);
     await ax.goto(`${BASE}/index.html#/trilha/4`);
     await ax.locator("button", { hasText: "Concluir módulo" }).waitFor({ timeout: 60000 });
     await ax.locator('[id$="--detailPage"] .sapMPI').first().waitFor({ state: "visible", timeout: 60000 });
     checks.push(["axe sem violações no detalhe", semViolacoes("detalhe", await axe(ax))]);
+    checks.push(["marcos sem falha no detalhe", semViolacoes("detalhe (marcos)", await marcos(ax))]);
     await ax.goto(`${BASE}/index.html#/trilha/999`);
     await ax.getByText("Trilha não encontrada.").waitFor({ timeout: 60000 });
     checks.push(["axe sem violações na trilha inexistente", semViolacoes("trilha inexistente", await axe(ax))]);
@@ -314,17 +321,19 @@ async function main() {
         return { buscaNaBarra: naBarra('[id$="--searchField"]'), buscaLarg: sf ? Math.round(sf.getBoundingClientRect().width) : 0,
           rotulosOk: naBarra('[id$="--statusLabel"]') === naBarra('[id$="--statusFilter"]') && naBarra('[id$="--sortLabel"]') === naBarra('[id$="--sortSelect"]'),
           h1: x(document.querySelector("h1")), aviso: x(document.querySelector(".lpAbertura__aviso")),
+          barra: x(document.querySelector('[id$="--mainPage-title-inner"]')),
           cardEsq: Math.min(...cards.map(x)), cardDir: Math.round(Math.max(...cards.map((c) => c.getBoundingClientRect().right))),
           largura: document.documentElement.scrollWidth, cont: document.querySelector('[id$="--mainPage-cont"]').scrollWidth };
       });
       await ctx.close();
-      const ok = m.buscaNaBarra && m.buscaLarg >= 128 && m.rotulosOk && m.h1 === 16 && m.aviso === 16 && m.cardEsq >= 16 && m.cardDir <= largura - 16 && m.largura === largura && m.cont === largura;
+      const ok = m.buscaNaBarra && m.buscaLarg >= 128 && m.rotulosOk && m.h1 === 16 && m.barra === 16 && m.aviso === 16 && (largura < 1000 || m.cardDir === largura - 16) && m.cardEsq >= 16 && m.cardDir <= largura - 16 && m.largura === largura && m.cont === largura;
       if (!ok) console.log(`  margem a ${largura} px: ${JSON.stringify(m)}`);
       return ok;
     };
     checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 320 px", await margem(320)]);
     checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 375 px", await margem(375)]);
     checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 412 px", await margem(412)]);
+    checks.push(["lista com margem de 1rem e cards até o fim da linha a 1280 px", await margem(1280)]);
     /* A 900–1024 px, o "Ordenar:" ficava sozinho na barra sem o grupo 2 (reconferência de QA do #58, B3); as 2 pontas da faixa (R19 QA #61) */
     checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 900 px", await margem(900)]);
     checks.push(["lista com margem de 1rem, sem rolagem horizontal e com a busca na barra a 1024 px", await margem(1024)]);

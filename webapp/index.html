@@ -29,7 +29,7 @@
         })();
     </script>
     <!-- Faixa de abertura (#39): no celular o UI5 levava segundos para pintar o título. Estes estilos pequenos vêm no próprio HTML,
-         para a faixa aparecer antes do sap-ui-custom.js; as medidas seguem a página da lista do UI5 (barra de 40 px com o texto a 4 px da borda,
+         para a faixa aparecer antes do sap-ui-custom.js; as medidas seguem a página da lista do UI5 (barra de 40 px com o texto a 16 px da borda, alinhado ao conteúdo,
          conteúdo colado na borda, como o UI5 pinta hoje), para o texto não pular na troca (R19 UX/UI) -->
     <!-- Fonte 72 da faixa (#39): os mesmos arquivos do tema (23 KB cada), pedidos já no início. Com swap, o texto aparece logo
          numa reserva (Arial ajustada às medidas da 72) e troca para a 72 sem mudar de lugar; no 3G lento, com block, a faixa ficava
@@ -46,7 +46,7 @@
         @font-face { font-family: "72-reserva"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial"); size-adjust: 100.5%; ascent-override: 91.5%; descent-override: 22%; line-gap-override: 1.36%; }
         body { margin: 0; background: #f5f6f7; }
         .lpAbertura { font-family: "72-faixa", "72-reserva", Arial, Helvetica, sans-serif; color: #131e29; }
-        .lpAbertura__barra { height: 2.5rem; padding: 0 0.25rem; background: #fff; display: flex; align-items: center; font-size: 1rem; font-weight: bold; }
+        .lpAbertura__barra { height: 2.5rem; padding: 0 1rem; background: #fff; display: flex; align-items: center; font-size: 1rem; font-weight: bold; }
         /* Margem de 1rem como o sapUiContentPadding da página da lista (#51) */
         .lpAbertura__texto { padding: 1rem; }
         .lpAbertura h1 { margin: 0 0 1.3rem; font-size: 2rem; font-weight: bold; line-height: 1.15; }
