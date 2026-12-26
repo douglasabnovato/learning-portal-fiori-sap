@@ -6,7 +6,7 @@
 
 **Resumo:** 9 de 12 aplicáveis atendidos
 
-**Finalizado:** não — o 7 (LCP de 8,48 s no site, meta de 2,5 s) é trabalho de código, na #39. O 5 depende do responsável (conta do GoatCounter, #16, com `depende-do-responsavel`). O 9 voltou a "Parcial" em 09/12/2026: 11 alertas novos do Dependabot (de 02 a 08/12), todos de desenvolvimento, não estão na [ADR-06](adr/0006-aceitar-alertas-de-desenvolvimento.md), que cobre só os 3 antigos. Resolver pede atualizar as dependências de desenvolvimento ou o aceite do responsável numa ADR. A publicação falhou em 25/11 (#46): o site segue com o build de 19/11
+**Finalizado:** não — o 7 (LCP de 8,48 s no site, meta de 2,5 s) é trabalho de código, na #39. O 5 depende do responsável (conferir as visitas no painel do GoatCounter, #16, com `depende-do-responsavel`). O 9 voltou a "Parcial" em 09/12/2026: 11 alertas novos do Dependabot (de 02 a 08/12), todos de desenvolvimento, não estão na [ADR-06](adr/0006-aceitar-alertas-de-desenvolvimento.md), que cobre só os 3 antigos. Resolver pede atualizar as dependências de desenvolvimento ou o aceite do responsável numa ADR. A publicação falhou em 25/11 (#46): o site segue com o build de 19/11
 
 ## Produto
 
