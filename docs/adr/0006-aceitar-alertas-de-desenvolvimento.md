@@ -1,6 +1,6 @@
 # ADR-06: Aceitar os alertas de desenvolvimento do Dependabot
 
-- **Status:** Aceita
+- **Status:** À espera do aceite do responsável (corrigido em 27/12/2026; antes dizia "Aceita"). A regra geral de 16/11/2026, citada abaixo, foi repassada; o responsável não aceitou estes alertas um a um.
 - **Data:** 16/11/2026
 - **Origem:** ordem do responsável repassada pelo DG líder em 16/11/2026:
 
@@ -37,3 +37,11 @@ Os alertas não são dispensados nem fechados pela API. Esta ADR só registra a 
 - Se algum desses pacotes passar a aparecer no `dist/` ou em `dependencies`.
 - Se o `@ui5/cli` lançar versão (inclusive uma linha 5) com `pacote` 21 ou mais novo, que traz o `sigstore` 4.
 - Numa migração da ferramenta de build do UI5.
+
+## Adendo de 27/12/2026: por que não corrigir agora
+
+Os nº 1, 2 e 20 seguem abertos e **à espera do aceite do responsável**. A troca foi estudada em 27/12/2026, só pelo lock:
+
+- **`sigstore` (nº 1 e 2):** pôr o `sigstore` 4.1.1 dentro do `pacote` 19 mexe em 41 pacotes do lock, com versões maiores, e traz mais cópias do `minimatch` 10, que tem o mesmo alerta. O `pacote` 19 só chama o `sigstore` com a opção `verifyAttestations`, e o `@ui5/project` não a liga.
+- **`minimatch` (nº 20):** o alerta só fecha se todas as cópias subirem. O `glob` 10 com o `minimatch` 11 não acha arquivo nenhum e não dá erro (testado: 0 de 2). Seria preciso trocar também o `glob`, em 5 pacotes do npm.
+- **Motivo:** o site publica sozinho a cada merge, e o ganho é nenhum para quem visita.

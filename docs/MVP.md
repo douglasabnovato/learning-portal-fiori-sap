@@ -6,7 +6,7 @@
 
 **Resumo:** 10 de 12 aplicáveis atendidos. **Limite do critério 7:** no celular, o texto aparece em 1,54 s, mas a tela fica cerca de 3,2 s sem responder bem ao toque (TBT, mediana de 26/12/2026); a régua mede só o LCP.
 
-**Finalizado:** não — o 9 segue "Parcial": em 26/12/2026 são 26 alertas abertos do Dependabot, todos de desenvolvimento, e 23 não estão na [ADR-06](adr/0006-aceitar-alertas-de-desenvolvimento.md). Nenhum chega a quem visita o site, e nenhum tem troca segura hoje: o que destrava é uma versão nova do UI5 Tooling (`@ui5/cli`) e do `cheerio`, ou o aceite do responsável numa ADR (ver "Os 23 alertas sem decisão", abaixo). O 5 depende do responsável (conferir as visitas no painel do GoatCounter, #16, com `depende-do-responsavel`).
+**Finalizado:** não — o 9 segue "Parcial": em 26/12/2026 são 26 alertas abertos do Dependabot, todos de desenvolvimento, e 23 não estão na [ADR-06](adr/0006-aceitar-alertas-de-desenvolvimento.md). Os 3 que estão nela (nº 1, 2 e 20) também esperam o aceite do responsável. Nenhum chega a quem visita o site, e nenhum tem troca segura hoje: o que destrava é uma versão nova do UI5 Tooling (`@ui5/cli`) e do `cheerio`, ou o aceite do responsável numa ADR (ver "Os 23 alertas sem decisão", abaixo). O 5 depende do responsável (conferir as visitas no painel do GoatCounter, #16, com `depende-do-responsavel`).
 
 ## Produto
 
