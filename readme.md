@@ -8,7 +8,7 @@ O projeto simula um **portal de aprendizagem tecnológica**, permitindo visualiz
 
 ## Estado
 
-**No ar:** https://douglasabnovato.github.io/learning-portal-fiori-sap/. O site ainda serve o build de 19/11/2026, porque a publicação falhou em 25/11 ([#46](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues/46)).
+**No ar:** https://douglasabnovato.github.io/learning-portal-fiori-sap/. O site é publicado a cada push na `main`.
 
 Critérios, testes e medições: [docs/MVP.md](docs/MVP.md). O que falta: [issues abertas](https://github.com/douglasabnovato/learning-portal-fiori-sap/issues). Ciclos anteriores: [docs/HISTORICO.md](docs/HISTORICO.md). Documentação: [arquitetura](docs/ARQUITETURA.md), [plano de ação](docs/PLANO-DE-ACAO.md) e [publicação](docs/DEPLOY.md).
 
@@ -296,8 +296,10 @@ learning-portal-fiori-sap/
 │   │   └── i18n_en.properties
 │   │
 │   ├── model/
+│   │   ├── abertura.js
 │   │   ├── favoritos.js
 │   │   ├── formatter.js
+│   │   ├── modulos.js
 │   │   ├── progress.js
 │   │   ├── resumo.js
 │   │   └── trilhas.json
@@ -392,7 +394,7 @@ npm test                          # QUnit, OPA5 e checagens no Chromium
 npm run build && npm run test:dist   # build e checagens no dist/ servido em /learning-portal-fiori-sap/
 ```
 
-O `npm test` roda os testes QUnit de `model/formatter.js`, `model/progress.js`, `model/resumo.js` e `model/favoritos.js` (49 asserções), o OPA5 do fluxo principal (catálogo, busca e detalhe, 3 asserções) e 33 checagens no Chromium: lista, resumo, ordenação, busca e busca vazia, detalhe, progresso salvo, favoritos, teclado, foco visível, Esc, falha ao carregar, rota inexistente, medição, axe (WCAG 2.1 A e AA) na lista, no detalhe e na trilha inexistente, e celular em 375 px. O CI roda lint, testes, build e `test:dist` nos PRs para a `main` e para `developer/**`. Os testes QUnit e OPA5 também abrem em `http://localhost:8080/test/unit/unitTests.qunit.html` e `http://localhost:8080/test/integration/opaTests.qunit.html`. Portas ocupadas: `TEST_PORT` (padrão 8099) e `DIST_PORT` (padrão 8098).
+O `npm test` roda os testes QUnit de `model/formatter.js`, `model/progress.js`, `model/resumo.js`, `model/favoritos.js` e `model/modulos.js`, o OPA5 do fluxo principal (catálogo, busca e detalhe) e checagens no Chromium: lista, resumo, ordenação, busca e busca vazia, detalhe, progresso salvo, favoritos, teclado, foco visível, Esc, falha ao carregar, rota inexistente, medição, axe (WCAG 2.1 A e AA) na lista, no detalhe e na trilha inexistente, e celular em 375 px. O CI roda lint, testes, build e `test:dist` nos PRs para a `main` e para `developer/**`. Os testes QUnit e OPA5 também abrem em `http://localhost:8080/test/unit/unitTests.qunit.html` e `http://localhost:8080/test/integration/opaTests.qunit.html`. Portas ocupadas: `TEST_PORT` (padrão 8099) e `DIST_PORT` (padrão 8098).
 
 ### Publicar (gratuito)
 
